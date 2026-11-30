@@ -208,13 +208,13 @@ class _Pipe:
             left = deadline - time.time()
             if left <= 0:
                 raise RuntimeError("Der PDF-Export hat zu lange gedauert.")
-        try:
-            chunk = self._q.get(timeout=left)
-        except queue.Empty:  # Timeout
-            raise RuntimeError("Der PDF-Export hat zu lange gedauert.") from None
-        if not chunk:
-            raise RuntimeError("Der Browser wurde unerwartet beendet.")
-        self._buf += chunk
+            try:
+                chunk = self._q.get(timeout=left)
+            except queue.Empty:  # Timeout
+                raise RuntimeError("Der PDF-Export hat zu lange gedauert.") from None
+            if not chunk:
+                raise RuntimeError("Der Browser wurde unerwartet beendet.")
+            self._buf += chunk
 
     def close(self) -> None:
         try:
