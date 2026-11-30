@@ -214,7 +214,7 @@ class _Pipe:
                 raise RuntimeError("Der PDF-Export hat zu lange gedauert.") from None
             if not chunk:
                 raise RuntimeError("Der Browser wurde unerwartet beendet.")
-            self._buf += chunk
+        self._buf += chunk
 
     def close(self) -> None:
         try:
@@ -238,7 +238,7 @@ def print_pdf(url: str, target: Path, width_mm: float, height_mm: float,
     exe = find_pdf_engine()
     if not exe:
         raise RuntimeError(NO_PDF_ENGINE)
-    with tempfile.TemporaryDirectory(prefix="stueck-pdf-") as profile:
+    with tempfile.TemporaryDirectory(prefix="stueck-pdf-", ignore_cleanup_errors=True) as profile:
         pipe = _Pipe(exe, profile)
         try:
             target_id = pipe.call("Target.createTarget", {"url": "about:blank"})["targetId"]
