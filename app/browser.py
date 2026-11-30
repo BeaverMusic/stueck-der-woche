@@ -214,7 +214,7 @@ class _Pipe:
                 raise RuntimeError("Der PDF-Export hat zu lange gedauert.") from None
             if not chunk:
                 raise RuntimeError("Der Browser wurde unerwartet beendet.")
-        self._buf += chunk
+            self._buf += chunk
 
     def close(self) -> None:
         try:

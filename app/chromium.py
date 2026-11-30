@@ -27,7 +27,7 @@ INDEX_URL = (
     "last-known-good-versions-with-downloads.json"
 )
 EXE_NAME = "chrome-headless-shell"
-EXE_FILE = "chrome-headless-shell.exe" if sys.platform == "win32" else EXE_NAMEpy
+EXE_FILE = "chrome-headless-shell.exe" if sys.platform == "win32" else EXE_NAME
 REFRESH_DAYS = 60  # so oft wird nach einer neueren Version geschaut
 
 
