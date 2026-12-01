@@ -2135,7 +2135,8 @@
               <select id="ai-cmodel">${[["", "Standard"], ["sonnet", "Sonnet"], ["opus", "Opus"], ["haiku", "Haiku (schnell, sparsam)"]]
                 .map(([v, l]) => `<option value="${v}" ${sel(s.claude_model, v)}>${l}</option>`).join("")}</select></div>
             <div class="row"><label for="ai-cpath">Pfad zu „claude“ (optional)</label>
-              <input type="text" id="ai-cpath" value="${esc(s.claude_path)}" placeholder="automatisch" spellcheck="false"></div>
+                <div class="link-line"><input type="text" id="ai-cpath" value="${esc(s.claude_path)}" placeholder="automatisch" spellcheck="false">
+                <button type="button" class="btn btn-small" data-pick="file" data-target="ai-cpath">Auswählen …</button></div></div>
           </div>
         </div>
         <div data-for="anthropic">
@@ -2333,16 +2334,17 @@
           }
         };
 
-        // Ordner: auswählen (Finder/Dateimanager) und öffnen
+        // Ordner/Datei: auswählen (Finder/Dateimanager) und öffnen
         dlg.querySelectorAll("[data-pick]").forEach((b) => (b.onclick = async () => {
           const input = $("#" + b.dataset.target, dlg);
+          const file = b.dataset.pick === "file"; 
           b.disabled = true;
           setInfo("Auswahlfenster ist geöffnet – es kann hinter diesem Fenster liegen.");
           try {
-            const r = await post("/api/pick-folder", { what: b.dataset.pick, start: input.value });
+            const r = await post(file ? "/api/pick-file" : "/api/pick-folder", { what: b.dataset.pick, start: input.value });
             if (r.path) {
               input.value = r.path;
-              setInfo("Ordner gewählt – zum Übernehmen „Speichern“ klicken.");
+              setInfo((file ? "Datei gewählt" : "Ordner gewählt") + " – zum Übernehmen „Speichern“ klicken.");
             } else {
               setInfo(isDirty() ? "Nicht gespeicherte Änderungen" : "");
             }

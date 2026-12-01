@@ -355,6 +355,13 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"path": picker.pick_folder(title, start)})
                 except picker.PickerError as exc:
                     return self._error(str(exc))
+            if path == "/api/pick-file":
+                start = (str(body.get("start") or "").strip() or ai.find_claude()
+                         or str(Path.home() / ".local" / "bin"))
+                try:
+                    return self._json({"path": picker.pick_file("Programm „claude“ wählen", start)})
+                except picker.PickerError as exc:
+                    return self._error(str(exc))
             return self._error("Diese Funktion ist unbekannt – bitte die App schließen und neu starten.", 404)
         except (ValueError, RuntimeError) as exc:
             storage.log("App", f"{self.command} {self.path}: {exc}")
