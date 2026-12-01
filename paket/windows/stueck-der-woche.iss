@@ -1,0 +1,59 @@
+﻿; Installer für Windows (Inno Setup 6). Baut aus dem vorbereiteten Ordner
+; build\windows (Unterordner python\ und programm\) die Datei
+; dist\Stueck-der-Woche-<Version>-Setup.exe.
+;
+;   iscc /DAppVersion=0.7 paket\windows\stueck-der-woche.iss
+;
+; Normalerweise erledigt das paket/windows/build_windows.py.
+; Wichtig: Diese Datei als „UTF-8 mit BOM“ speichern, sonst werden Umlaute falsch.
+
+#ifndef AppVersion
+  #define AppVersion "0.0"
+#endif
+#ifndef Quelle
+  #define Quelle "..\..\build\windows"
+#endif
+#define AppName "Stück der Woche"
+
+[Setup]
+AllowNoIcoens=yes
+; Feste Kennung der App – nie ändern, sonst erkennt Windows Updates nicht als dieselbe App
+AppId={{26A85D63-CB5F-4F5B-AE23-208A0C422FD4}
+AppName={#AppName}
+AppVersion={#AppVersion}
+AppVerName={#AppName} {#AppVersion}
+; Ohne Administratorrechte nach %LOCALAPPDATA%\Programs; im Assistenten umschaltbar
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
+DefaultDirName={autopf}\{#AppName}
+DefaultGroupName={#AppName}
+DisableProgramGroupPage=no
+OutputDir=..\..\dist
+OutputBaseFilename=Stueck-der-Woche-{#AppVersion}-Setup
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+UninstallDisplayIcon={app}\python\pythonw.exe
+ShowLanguageDialog=no
+
+[Languages]
+Name: "de"; MessagesFile: "compiler:Languages\German.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+[Files]
+Source: "{#Quelle}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+
+[Icons]
+Name: "{group}\{#AppName}"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\programm\stueck_der_woche.py"""; WorkingDir: "{app}\programm"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\programm\stueck_der_woche.py"""; WorkingDir: "{app}\programm"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\programm\stueck_der_woche.py"""; WorkingDir: "{app}\programm"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+
+[UninstallDelete]
+; Dateien, die erst beim Betrieb entstehen (Zwischendateien von Python, Updates)
+Type: filesandordirs; Name: "{app}\programm"
