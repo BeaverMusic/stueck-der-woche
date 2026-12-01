@@ -38,8 +38,10 @@ def keep_running_without_terminal() -> None:
         if path.exists() and path.stat().st_size > 1_000_000:
             path.unlink()
         out = open(path, "a", encoding="utf-8", buffering=1)
-        sys.stdout.flush()
-        sys.stderr.flush()
+        if sys.stdout:  # mit pythonw.exe (Windows, ohne Konsole) gibt es keine Ausgabe
+            sys.stdout.flush()
+        if sys.stderr:
+            sys.stderr.flush()
         sys.stdout = sys.stderr = out
     except Exception:
         pass

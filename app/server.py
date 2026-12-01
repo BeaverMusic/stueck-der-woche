@@ -11,6 +11,7 @@ import base64
 import json
 import mimetypes
 import re
+import socket
 import sys
 import threading
 import time
@@ -378,8 +379,18 @@ class Handler(BaseHTTPRequestHandler):
                         "Fehlerprotokoll (Einstellungen → Hilfe & Fehler).", 500)
 
 
+class _Server(ThreadingHTTPServer):
+    """Unter Windows den Port exklusiv reservieren, damit kein anderes Programm ihn belegen kann."""
+    if sys.platform == "win32":
+        allow_reuse_address = False
+
+        def server_bind(self) -> None:
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            super().server_bind()
+
+
 def start(port: int = 0) -> ThreadingHTTPServer:
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    httpd = _Server(("127.0.0.1", port), Handler)
     httpd.daemon_threads = True
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd
