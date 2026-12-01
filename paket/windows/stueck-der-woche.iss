@@ -16,7 +16,7 @@
 #define AppName "Stück der Woche"
 
 [Setup]
-AllowNoIcoens=yes
+AllowNoIcons=yes
 ; Feste Kennung der App – nie ändern, sonst erkennt Windows Updates nicht als dieselbe App
 AppId={{26A85D63-CB5F-4F5B-AE23-208A0C422FD4}
 AppName={#AppName}
