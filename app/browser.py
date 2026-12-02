@@ -163,7 +163,7 @@ class _Pipe:
             args.insert(1, f"--remote-debugging-io-pipes={h_read},{h_write}")
             si = subprocess.STARTUPINFO()
             si.lpAttributeList = {"handle_list": [h_read, h_write]}
-            extra = {"startupinfo": si, "close_fds": True}
+            extra = {"startupinfo": si, "close_fds": True, "creationflags": subprocess.CREATE_NO_WINDOW}
         else:
             extra = {"preexec_fn": setup_fds, "pass_fds": (3, 4)}
         self.proc = subprocess.Popen(
