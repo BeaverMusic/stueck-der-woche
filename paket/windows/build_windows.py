@@ -105,7 +105,7 @@ def main() -> None:
     make_ico()
     (ROOT / "dist").mkdir(exist_ok=True)
     iss = HERE / "stueck-der-woche.iss"
-    subprocess.run([find_iscc(), f"/DAppVersion={APP_VERSION}", str(iss)], check=True)  # LÜCKE 4
+    subprocess.run([find_iscc(), f"/DAppVersion={VERSION}", str(iss)], check=True)
     print(f"Fertig: {ROOT / 'dist'}")
 
 
