@@ -165,7 +165,7 @@ _cancelled: set = set()
 def _run(cmd: list, prompt: str, timeout: int, **kwargs) -> subprocess.CompletedProcess:
     """Wie subprocess.run, aber abbrechbar (siehe cancel)."""
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                            text=True, creationflags=NO_WINDOW, **kwargs)
+                            encoding="utf-8", errors="replace", creationflags=NO_WINDOW, **kwargs)
     with _running_lock:
         _running.add(proc)
     try:
@@ -214,7 +214,7 @@ def _claude_flags(exe: str) -> list:
         key = (exe, 0)
     if key not in _help_cache:
         try:
-            out = subprocess.run([exe, "--help"], capture_output=True, text=True, timeout=20, creationflags=NO_WINDOW).stdout
+            out = subprocess.run([exe, "--help"], capture_output=True, encoding="utf-8", errors="replace", timeout=20, creationflags=NO_WINDOW).stdout
         except Exception:
             out = ""
         _help_cache.clear()
@@ -439,7 +439,7 @@ def apple_shortcut_exists(name: str) -> bool | None:
     if not exe:
         return None
     try:
-        out = subprocess.run([exe, "list"], capture_output=True, text=True, timeout=20, creationflags=NO_WINDOW).stdout
+        out = subprocess.run([exe, "list"], capture_output=True, encoding="utf-8", errors="replace", timeout=20, creationflags=NO_WINDOW).stdout
     except Exception:
         return None
     import unicodedata
