@@ -35,7 +35,8 @@ SolidCompression=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-UninstallDisplayIcon={app}\python\pythonw.exe
+UninstallDisplayIcon={app}\StueckDerWoche.ico
+SetupIconFile={#Quelle}\StueckDerWoche.ico
 ShowLanguageDialog=no
 
 [Languages]
@@ -48,8 +49,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#Quelle}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-Name: "{group}\{#AppName}"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\programm\stueck_der_woche.py"""; WorkingDir: "{app}\programm"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\programm\stueck_der_woche.py"""; WorkingDir: "{app}\programm"; Tasks: desktopicon
+Name: "{group}\{#AppName}"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\programm\stueck_der_woche.py"""; WorkingDir: "{app}\programm"; IconFilename: "{app}\StueckDerWoche.ico"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\programm\stueck_der_woche.py"""; WorkingDir: "{app}\programm"; Tasks: desktopicon; IconFilename: "{app}\StueckDerWoche.ico"
 
 [Run]
 Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\programm\stueck_der_woche.py"""; WorkingDir: "{app}\programm"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
