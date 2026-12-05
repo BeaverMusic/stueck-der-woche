@@ -9,6 +9,7 @@ Mit  --browser  öffnet sie sich stattdessen als Tab im Standardbrowser.
 
 import hmac
 import json
+import os
 import plistlib
 import secrets
 import signal
@@ -19,6 +20,17 @@ import time
 import urllib.request
 import webbrowser
 from pathlib import Path
+
+# pythonw.exe (Windows, ohne Konsole): Fehlermeldungen gingen sonst spurlos verloren – auch
+# ein Absturz schon beim Import. Darum hier, vor „from app import“, und mit eigenem Pfad
+# (derselbe Ordner wie storage.config_dir(), das hier vielleicht noch nicht ladbar ist).
+if sys.stdout is None:
+    try:
+        _log = Path(os.environ.get("APPDATA") or Path.home()) / "StueckDerWoche" / "ausgabe.txt"
+        _log.parent.mkdir(parents=True, exist_ok=True)
+        sys.stdout = sys.stderr = open(_log, "a", encoding="utf-8", buffering=1)
+    except OSError:
+        pass
 
 from app import VERSION, browser, server, storage, zugang
 
