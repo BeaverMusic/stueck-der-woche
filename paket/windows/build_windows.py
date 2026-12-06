@@ -70,6 +70,18 @@ def copy_program() -> None:
             shutil.copy2(src, target / name)
 
 
+def fetch_cacert() -> None:
+    """Aktuelle Mozilla-Zertifikatsliste beilegen – für den ersten Start, bevor die App
+    sich selbst eine frische lädt (siehe app/certs.py)."""
+    from app.certs import CACERT_URL
+
+    with urllib.request.urlopen(CACERT_URL, timeout=60) as r:
+        data = r.read(2_000_000)
+    if data.count(b"BEGIN CERTIFICATE") < 100:
+        sys.exit("Die heruntergeladene Zertifikatsliste sieht nicht richtig aus.")
+    (BUILD / "programm" / "cacert.pem").write_bytes(data)
+
+
 def make_ico() -> None:
     """Windows-Symboldatei mit allen üblichen Größen aus dem großen PNG."""
     from PIL import Image
@@ -102,6 +114,7 @@ def main() -> None:
     BUILD.mkdir(parents=True)
     fetch_python()
     copy_program()
+    fetch_cacert()  # Zertifikatsliste beilegen, damit die App beim ersten Start HTTPS kann und die entsprechenden Dienste gleich funktionieren
     make_ico()
     (ROOT / "dist").mkdir(exist_ok=True)
     iss = HERE / "stueck-der-woche.iss"
