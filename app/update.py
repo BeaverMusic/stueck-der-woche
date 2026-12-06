@@ -12,7 +12,7 @@ Ablauf
    von einer älteren Version (siehe stueck_der_woche.py).
 
 Aktualisiert werden nur Installationen, deren Programm in einem Ordner namens
-„programm“ liegt (Mac-App bzw. install.sh unter Linux). Ein pacman-Paket wird
+„programm“ liegt (Mac-App, Windows-Installer bzw. install.sh unter Linux). Ein pacman-Paket wird
 über makepkg aktualisiert.
 """
 
@@ -87,9 +87,11 @@ def _get(url: str, limit: int = MAX_DOWNLOAD, accept: str = "application/vnd.git
 
 
 def install_kind() -> str:
-    """mac (in der App), linux (install.sh), paket (pacman) oder ordner (entpackter Download)."""
+    """mac (in der App), windows (Installer), linux (install.sh), paket (pacman) oder ordner (entpackter Download)."""
     if APP_DIR.name == "programm" and APP_DIR.parent.name == "Resources" and APP_DIR.parent.parent.name == "Contents":
         return "mac"
+    if sys.platform == "win32" and APP_DIR.name == "programm" and (APP_DIR.parent / "python").is_dir():
+        return "windows"
     if APP_DIR.name == "programm":
         return "linux"
     if str(APP_DIR).startswith("/opt/"):
@@ -145,6 +147,16 @@ def _safe_extract(zf: zipfile.ZipFile, dest: Path) -> None:
         os.chmod(target, 0o755 if mode & 0o111 else 0o644)
 
 
+def _writable(folder: Path) -> bool:
+    """Darf die App in diesem Ordner schreiben? os.access sagt das unter Windows nicht
+    zuverlässig (es prüft nur den Schreibschutz, nicht die Zugriffsrechte) – darum ausprobieren."""
+    try:
+        with tempfile.TemporaryFile(dir=folder):
+            return True
+    except OSError:
+        return False
+
+
 def install() -> dict:
     info = check(force=True)
     kind = info["kind"]
@@ -158,7 +170,10 @@ def install() -> dict:
                           "herunterladen und installieren.")
     if not info["zip"] or not info["sums"]:
         raise UpdateError("Zu dieser Version fehlen die Update-Dateien auf GitHub.")
-    if not os.access(APP_DIR.parent, os.W_OK):
+    if not _writable(APP_DIR.parent):
+        if kind == "windows":
+            raise UpdateError("Die App ist für alle Benutzer installiert und darf sich darum nicht selbst "
+                              "aktualisieren. Bitte die neue Setup.exe von GitHub laden und installieren.")
         raise UpdateError("Keine Schreibrechte für den Programmordner – bitte neu installieren.")
 
     data = _get(info["zip"], accept="application/octet-stream")
@@ -169,7 +184,7 @@ def install() -> dict:
         raise UpdateError("Die Prüfsumme des Updates stimmt nicht – es wurde nichts verändert.")
 
     parent = APP_DIR.parent
-    with tempfile.TemporaryDirectory(dir=parent, prefix=".update-") as tmp:
+    with tempfile.TemporaryDirectory(dir=parent, prefix=".update-", ignore_cleanup_errors=True) as tmp:
         tmp = Path(tmp)
         zpath = tmp / "update.zip"
         zpath.write_bytes(data)
@@ -248,6 +263,6 @@ def restart(own_window: bool) -> None:
     log = storage.config_dir() / "ausgabe.txt"
     log.parent.mkdir(parents=True, exist_ok=True)
     with open(log, "a") as out:
-        subprocess.Popen(args, cwd=str(APP_DIR), stdout=out, stderr=out, stdin=subprocess.DEVNULL,
+        subprocess.Popen(args, cwd=str(APP_DIR.parent), stdout=out, stderr=out, stdin=subprocess.DEVNULL,
                          start_new_session=True,
                          env={**os.environ, "PYTHONPYCACHEPREFIX": str(storage.config_dir() / "pycache")})

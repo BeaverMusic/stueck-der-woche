@@ -2588,7 +2588,7 @@
   async function updateFlow() {
     const u = updateInfo;
     if (!u || !u.available) return;
-    const auto = u.kind === "mac" || u.kind === "linux";
+    const auto = u.kind === "mac" || u.kind === "linux" || u.kind === "windows";
     const how = auto
       ? "Die App lädt die neue Version von GitHub, prüft sie und startet danach neu. Blätter, Einstellungen und Schlüssel bleiben erhalten."
       : u.kind === "paket"

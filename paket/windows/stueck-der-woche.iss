@@ -22,6 +22,9 @@ AppId={{26A85D63-CB5F-4F5B-AE23-208A0C422FD4}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
+AppPublisher=BeaverMusic
+AppPublisherURL=https://github.com/BeaverMusic/stueck-der-woche
+VersionInfoDescription={#AppName} – Installation
 ; Ohne Administratorrechte nach %LOCALAPPDATA%\Programs; im Assistenten umschaltbar
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
@@ -49,11 +52,11 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#Quelle}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-Name: "{group}\{#AppName}"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\programm\stueck_der_woche.py"""; WorkingDir: "{app}\programm"; IconFilename: "{app}\StueckDerWoche.ico"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\programm\stueck_der_woche.py"""; WorkingDir: "{app}\programm"; Tasks: desktopicon; IconFilename: "{app}\StueckDerWoche.ico"
+Name: "{group}\{#AppName}"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\programm\stueck_der_woche.py"""; WorkingDir: "{app}"; IconFilename: "{app}\StueckDerWoche.ico"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\programm\stueck_der_woche.py"""; WorkingDir: "{app}"; Tasks: desktopicon; IconFilename: "{app}\StueckDerWoche.ico"
 
 [Run]
-Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\programm\stueck_der_woche.py"""; WorkingDir: "{app}\programm"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\programm\stueck_der_woche.py"""; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; Dateien, die erst beim Betrieb entstehen (Zwischendateien von Python, Updates)
