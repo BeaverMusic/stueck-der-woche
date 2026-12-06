@@ -850,9 +850,10 @@
           <div class="hint" id="img-hint"></div>
           <div class="slider"><label for="f-zoom">Vergrößern</label><input type="range" id="f-zoom" min="1" max="3" step="0.05" value="${esc(s.image.zoom)}"></div>
           <div><button type="button" class="btn btn-small btn-ghost" id="f-img-reset" title="Ausschnitt und Vergrößerung auf die Standardwerte setzen">↺ Zurücksetzen</button></div>
-          <div class="slider"><label for="f-shape">Form</label><select id="f-shape">${sheetShapeOptions(s.portrait_shape)}</select></div>
         </div>
       </div>
+      <div class="row" style="margin-top:10px"><span class="lbl">Form des Porträts</span>
+        <div id="f-shape-box">${shapeButtons("f-shape", Sheet.design(state.settings, s).portrait, Sheet.design(state.settings).portrait)}</div></div>
       <div class="row" style="margin-top:10px"><label for="f-credit">Bildquelle</label>
         <input type="text" id="f-credit" value="${esc(s.image.credit)}" placeholder="Urheber:in · Lizenz · via Wikimedia Commons"></div>
     </section>
@@ -897,18 +898,12 @@
     return String(v).replace(".", ",") + " pt";
   }
 
-  // Die vier Porträtformen als <option>-Liste
-  function shapeOptions(current) {
-    return Object.entries(Sheet.PORTRAIT_SHAPES)
-      .map(([k, name]) => `<option value="${k}" ${current === k ? "selected" : ""}>${name}</option>`)
-      .join("");
-  }
-
-
-  // Auswahl für die Porträtform eines einzelnen Blatts
-  function sheetShapeOptions(current) {
-    const global = Sheet.PORTRAIT_SHAPES[Sheet.design(state.settings).portrait];
-    return `<option value="">wie alle Blätter (${global})</option>` + shapeOptions(current);
+  // Knöpfe für die Porträtform, jeweils mit kleiner Vorschau
+  function shapeButtons(name, current, standard) {
+    return `<div class="shape-pick">` + Object.entries(Sheet.PORTRAIT_SHAPES).map(([k, label]) =>
+      `<label class="shape-btn"><input type="radio" name="${name}" value="${k}" ${k === current ? "checked" : ""}>` +
+      `<span class="shape-icon shape-${k}"></span>${label}${k === standard ? " (Standard)" : ""}</label>`
+    ).join("") + `</div>`;
   }
 
   function bindEditor() {
@@ -948,7 +943,12 @@
       changed();
     };
     $("#f-info-size", ed).onchange = (e) => { s.info_size = e.target.value === "" ? "" : Number(e.target.value); changed(); };
-    $("#f-shape", ed).onchange = (e) => { s.portrait_shape = e.target.value; renderThumb(); changed(); };
+    $("#f-shape-box", ed).onchange = (e) => {
+      const global = Sheet.design(state.settings).portrait;
+      s.portrait_shape = e.target.value === global ? "" : e.target.value;
+      renderThumb();
+      changed();
+    };
     $("#f-design", ed).onclick = () => settingsFlow("blatt");
 
     ed.querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => {
@@ -2049,8 +2049,8 @@
               ${sizeInput("ds-sfields", "size_fields", "Angaben")}
               ${sizeInput("ds-sinfo", "size_info", "Infotext")}
             </div>
-            <div class="row"><label for="ds-shape">Form des Porträts</label>
-              <select id="ds-shape">${shapeOptions(s.portrait_shape || "bogen")}</select></div>
+            <div class="row"><span class="lbl">Form des Porträts</span>
+              ${shapeButtons("ds-shape", s.portrait_shape || "bogen", "bogen")}</div>
             <div class="set-actions"><button type="button" class="btn btn-small btn-ghost" id="ds-reset">↺ Standard wiederherstellen</button></div>
             <p class="hint">Leeres Feld = Standardgröße. Lange Titel werden automatisch etwas kleiner gesetzt.
               Alle Schriften liegen der App bei, aus dem Internet wird nichts geladen.</p>
@@ -2456,6 +2456,7 @@
         // Blatt & Schrift: Werte, Vorschau, Zurücksetzen
         function designValues() {
           const head = $("#ds-head", dlg).value, body = $("#ds-body", dlg).value;
+          const shape = dlg.querySelector('input[name="ds-shape"]:checked').value;
           return {
             font_head: head === D.font_head ? "" : head,
             font_body: body === D.font_body ? "" : body,
@@ -2463,7 +2464,7 @@
             size_title: $("#ds-stitle", dlg).value,
             size_fields: $("#ds-sfields", dlg).value,
             size_info: $("#ds-sinfo", dlg).value,
-            portrait_shape: $("#ds-shape", dlg).value === "bogen" ? "" : $("#ds-shape", dlg).value,
+            portrait_shape: shape === "bogen" ? "" : shape,
           };
         }
         const frame = $("#ds-preview", dlg);
@@ -2493,7 +2494,7 @@
           $("#ds-body", dlg).value = D.font_body;
           $("#ds-info", dlg).value = "";
           ["#ds-stitle", "#ds-sfields", "#ds-sinfo"].forEach((id) => ($(id, dlg).value = ""));
-          $("#ds-shape", dlg).value = "bogen";
+          dlg.querySelector('input[name="ds-shape"][value="bogen"]').checked = true;
           drawDesign();
           setInfo(isDirty() ? "Nicht gespeicherte Änderungen" : "");
         };
@@ -2583,8 +2584,11 @@
     }
     const sizeSel = $("#f-info-size");
     if (sizeSel && state.current) sizeSel.innerHTML = infoSizeOptions(state.current.info_size);
-    const shapeSel = $("#f-shape");
-    if (shapeSel && state.current) shapeSel.innerHTML = sheetShapeOptions(state.current.portrait_shape);
+    const shapeBox = $("#f-shape-box");
+    if (shapeBox && state.current) {
+      shapeBox.innerHTML = shapeButtons("f-shape", Sheet.design(state.settings, state.current).portrait,
+        Sheet.design(state.settings).portrait);
+    }
     if (state.current) renderThumb();
     updatePreview();
   }
