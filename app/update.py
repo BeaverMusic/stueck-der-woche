@@ -114,6 +114,7 @@ def check(force: bool = False) -> dict:
         assets = {a.get("name"): a.get("browser_download_url") for a in release.get("assets", [])}
         latest = tag.lstrip("vV")
         zip_name = f"stueck-der-woche-{latest}.zip"
+        exe_name = f"Stueck-der-Woche-{latest}-Setup.exe"  # wie OutputBaseFilename im .iss
         result = {
             **base,
             "latest": latest,
@@ -124,6 +125,8 @@ def check(force: bool = False) -> dict:
             "sums": assets.get("SHA256SUMS.txt", ""),
             "dmg": next((u for n, u in assets.items() if n and n.endswith(".dmg")), ""),
             "zip_name": zip_name,
+            "exe": assets.get(exe_name, ""),
+            "exe_name": exe_name,
         }
         _state.update(checked=time.time(), result=result)
         return result
@@ -157,6 +160,31 @@ def _writable(folder: Path) -> bool:
         return False
 
 
+def _verified_download(url: str, name: str, sums_url: str) -> bytes:
+    """Datei von GitHub laden und mit ihrer Prüfsumme aus SHA256SUMS.txt vergleichen."""
+    data = _get(url, accept="application/octet-stream")
+    sums = _get(sums_url, limit=100_000, accept="application/octet-stream").decode("utf-8", "replace")
+    expected = next((line.split()[0].lower() for line in sums.splitlines()
+                     if line.strip().endswith(name)), "")
+    if not re.fullmatch(r"[0-9a-f]{64}", expected) or hashlib.sha256(data).hexdigest() != expected:
+        raise UpdateError("Die Prüfsumme des Updates stimmt nicht – es wurde nichts verändert.")
+    return data
+
+
+def _install_windows(info: dict) -> dict:
+    """Windows: Statt Dateien auszutauschen, die neue Setup.exe laden, prüfen und bereitlegen;
+    restart() startet sie dann still. Sie ersetzt auch das mitgelieferte Python, fragt bei einer
+    Installation für alle Benutzer selbst nach Administratorrechten und startet die App danach neu."""
+    if not info["exe"] or not info["sums"]:
+        raise UpdateError("Zu dieser Version fehlt der Windows-Installer auf GitHub.")
+    data = _verified_download(info["exe"], info["exe_name"], info["sums"])
+    setup = Path(tempfile.gettempdir()) / info["exe_name"]
+    setup.write_bytes(data)
+    _state["setup"] = str(setup)
+    storage.log("Update", f"Version {VERSION} → {info['latest']}: Installer wird gestartet")
+    return {"version": info["latest"]}
+
+
 def install() -> dict:
     info = check(force=True)
     kind = info["kind"]
@@ -168,20 +196,14 @@ def install() -> dict:
     if kind == "ordner":
         raise UpdateError("Die App läuft direkt aus dem heruntergeladenen Ordner. Bitte die neue Version "
                           "herunterladen und installieren.")
+    if kind == "windows":
+        return _install_windows(info)
     if not info["zip"] or not info["sums"]:
         raise UpdateError("Zu dieser Version fehlen die Update-Dateien auf GitHub.")
     if not _writable(APP_DIR.parent):
-        if kind == "windows":
-            raise UpdateError("Die App ist für alle Benutzer installiert und darf sich darum nicht selbst "
-                              "aktualisieren. Bitte die neue Setup.exe von GitHub laden und installieren.")
         raise UpdateError("Keine Schreibrechte für den Programmordner – bitte neu installieren.")
 
-    data = _get(info["zip"], accept="application/octet-stream")
-    sums = _get(info["sums"], limit=100_000, accept="application/octet-stream").decode("utf-8", "replace")
-    expected = next((line.split()[0].lower() for line in sums.splitlines()
-                     if line.strip().endswith(info["zip_name"])), "")
-    if not re.fullmatch(r"[0-9a-f]{64}", expected) or hashlib.sha256(data).hexdigest() != expected:
-        raise UpdateError("Die Prüfsumme des Updates stimmt nicht – es wurde nichts verändert.")
+    data = _verified_download(info["zip"], info["zip_name"], info["sums"])
 
     parent = APP_DIR.parent
     with tempfile.TemporaryDirectory(dir=parent, prefix=".update-", ignore_cleanup_errors=True) as tmp:
@@ -255,8 +277,12 @@ def _remove_signature(app: Path) -> None:
     shutil.rmtree(sig, ignore_errors=True)
 
 
-def restart(own_window: bool) -> None:
-    """Neue Version starten; sie beendet die laufende und übernimmt."""
+def restart(own_window: bool) -> bool:
+    """Neue Version starten; sie beendet die laufende und übernimmt. Gibt True zurück, wenn
+    stattdessen ein Installer läuft (Windows) – dann muss sich die laufende App selbst beenden."""
+    if _state.get("setup"):  # Windows: Das neue Setup übernimmt (siehe _install_windows)
+        os.startfile(_state["setup"], arguments="/SILENT /SUPPRESSMSGBOXES /NORESTART")
+        return True
     args = [sys.executable, str(APP_DIR / "stueck_der_woche.py")]
     if not own_window:
         args.append("--kein-fenster")  # die offene Browser-Seite lädt sich selbst neu
@@ -266,3 +292,4 @@ def restart(own_window: bool) -> None:
         subprocess.Popen(args, cwd=str(APP_DIR.parent), stdout=out, stderr=out, stdin=subprocess.DEVNULL,
                          start_new_session=True,
                          env={**os.environ, "PYTHONPYCACHEPREFIX": str(storage.config_dir() / "pycache")})
+    return False  # die alte Version beendet sich danach selbst

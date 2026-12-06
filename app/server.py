@@ -263,7 +263,10 @@ class Handler(BaseHTTPRequestHandler):
                     storage.log("Update", str(exc))
                     return self._error(str(exc))
                 own = bool(activity.get("own_window"))
-                threading.Timer(0.8, update.restart, args=(own,)).start()
+                def finish() -> None:
+                    if update.restart(own):
+                        activity["quit"] = True  # Windows: Setup ersetzt jetzt die laufende App
+                threading.Timer(0.8, finish).start()
                 return self._json({**result, "own_window": own})
             if path == "/api/open-shortcuts":
                 if sys.platform != "darwin":
