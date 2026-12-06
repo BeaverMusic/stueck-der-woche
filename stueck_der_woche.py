@@ -1,6 +1,6 @@
-"""Stück der Woche – Startdatei.
+"""Stück der Woche: Startdatei.
 
-Startet den lokalen Server und öffnet die App – als eigenes Fenster, wenn
+Startet den lokalen Server und öffnet die App als eigenes Fenster, wenn
 Chrome/Chromium/Edge/Brave installiert ist, sonst im Standardbrowser.
 Die App beendet sich von selbst, sobald das Fenster geschlossen wird.
 
@@ -21,7 +21,7 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
-# pythonw.exe (Windows, ohne Konsole): Fehlermeldungen gingen sonst spurlos verloren – auch
+# pythonw.exe (Windows, ohne Konsole): Fehlermeldungen gingen sonst spurlos verloren, auch
 # ein Absturz schon beim Import. Darum hier, vor „from app import“, und mit eigenem Pfad
 # (derselbe Ordner wie storage.config_dir(), das hier vielleicht noch nicht ladbar ist).
 if sys.stdout is None:
@@ -62,7 +62,7 @@ def keep_running_without_terminal() -> None:
 def running_app(key: str) -> tuple[str | None, bool]:
     """Version einer bereits laufenden App (None, wenn keine läuft) und ob es nachweislich
     die eigene ist: Sie muss beweisen, dass sie den Zugangsschlüssel kennt. Sonst könnte
-    ein fremdes Programm auf demselben Port das Fenster – und damit den Schlüssel – abfangen."""
+    ein fremdes Programm auf demselben Port das Fenster und damit den Schlüssel abfangen."""
     nonce = secrets.token_urlsafe(18)
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/api/ping?n={nonce}", timeout=2) as r:
@@ -125,7 +125,7 @@ def open_in_browser(target: str) -> None:
     is_file = not target.startswith("http")
     if sys.platform == "darwin":
         # Auf dem Mac zuverlässiger als webbrowser (das über AppleScript geht). Die
-        # Startdatei gezielt im Standardbrowser öffnen – nicht in dem Programm, das
+        # Startdatei gezielt im Standardbrowser öffnen, nicht in dem Programm, das
         # sonst für .html-Dateien zuständig ist.
         attempts = []
         browser_id = _mac_browser_id() if is_file else ""
@@ -137,13 +137,13 @@ def open_in_browser(target: str) -> None:
                 subprocess.run(cmd, timeout=15, check=True)
                 return
             except Exception as exc:
-                print(f"„{' '.join(cmd[:3])} …“ hat nicht geklappt ({exc}) – versuche es anders.")
+                print(f"„{' '.join(cmd[:3])} …“ hat nicht geklappt ({exc}), versuche es anders.")
     webbrowser.open(Path(target).as_uri() if is_file else target)
 
 
 def _sandboxed(path: str) -> bool:
     """Liegt das Programm in einem abgeschotteten Paket (Snap, Flatpak)? Solche Browser
-    dürfen den Einstellungsordner – und damit die Startdatei – nicht lesen."""
+    dürfen den Einstellungsordner und damit die Startdatei nicht lesen."""
     try:
         real = str(Path(path).resolve())
     except OSError:
@@ -191,7 +191,7 @@ def open_window(url: str):
             proc = browser.open_app_window(target)
             if proc is not None:
                 return proc
-        print("Kein Chrome/Chromium-Browser gefunden – öffne die App im Standardbrowser.")
+        print("Kein Chrome/Chromium-Browser gefunden, öffne die App im Standardbrowser.")
     if _default_browser_sandboxed():
         open_in_browser(f"{url}#t={zugang.new_ticket()}")
     else:
@@ -218,7 +218,7 @@ def main() -> None:
 
     for attempt in range(8):
         try:
-            # Der Schlüssel steht fest, bevor der Server die erste Anfrage annimmt – sonst
+            # Der Schlüssel steht fest, bevor der Server die erste Anfrage annimmt, sonst
             # würde ein Fenster, das sich sofort meldet, kurz abgewiesen.
             zugang.prepare(keep=keep_key())
             httpd = server.start(PORT)
@@ -228,27 +228,27 @@ def main() -> None:
         except OSError:
             version, ours = running_app(old_key)
             if version == VERSION and ours:
-                # Dieselbe Version läuft schon – nur ein weiteres Fenster öffnen.
+                # Dieselbe Version läuft schon, nur ein weiteres Fenster öffnen.
                 if not no_window:
                     open_running(url, old_key)
                 return
             if version and attempt == 0:
                 if ours or version != VERSION:
-                    print(f"Eine andere Version ({version}) läuft noch – sie wird beendet …")
+                    print(f"Eine andere Version ({version}) läuft noch und wird beendet …")
                 else:
                     print("Auf dem Anschluss der App antwortet ein Programm, das sich nicht als diese App "
-                          "ausweist – es wird gebeten, sich zu beenden …")
+                          "ausweist. Es wird gebeten, sich zu beenden …")
                 ask_old_to_quit(old_key if ours else "")
                 replaced, replaced_ours = True, ours
             time.sleep(1)
     if httpd is None:
-        # Port bleibt belegt (z. B. sehr alte Version) – auf freiem Port starten.
+        # Port bleibt belegt (z. B. sehr alte Version), auf freiem Port starten.
         zugang.prepare(keep=False)
         httpd = server.start(0)
         url = "http://127.0.0.1:%d/" % httpd.server_address[1]
 
     # Nach einem Update startet die neue Version ohne neues Fenster, wenn die App in einem
-    # normalen Browser-Tab läuft – der Tab lädt sich dann selbst neu und kennt den bisherigen
+    # normalen Browser-Tab läuft. Der Tab lädt sich dann selbst neu und kennt den bisherigen
     # Schlüssel. Kam das Update von einer Version ohne Zugangsschutz (vor 0.6.9), kennt der
     # Tab keinen Schlüssel: dann doch ein Fenster öffnen.
     kept = bool(old_key) and zugang.current_key() == old_key
@@ -257,7 +257,7 @@ def main() -> None:
     proc = open_window(url) if want_window else None
     server.activity["own_window"] = proc is not None
     print(f"Stück der Woche {VERSION} läuft unter {url}")
-    print("Dieses Fenster darf geschlossen werden – die App läuft weiter, bis du sie schließt.")
+    print("Dieses Fenster darf geschlossen werden, die App läuft weiter.")
     keep_running_without_terminal()
     threading.Thread(target=server.housekeeping, daemon=True).start()
 
@@ -284,10 +284,10 @@ def main() -> None:
             if act["seen"] and now - act["last"] > IDLE_LIMIT:
                 break  # lange kein Lebenszeichen mehr
             if want_window and not act["seen"] and not retried and now - started > WINDOW_WAIT:
-                # Das Fenster hat sich nicht gemeldet – vielleicht konnte der Browser die
+                # Das Fenster hat sich nicht gemeldet, vielleicht konnte der Browser die
                 # Startdatei nicht öffnen. Zweiter Versuch mit einer Einmal-Eintrittskarte.
                 retried = True
-                print("Das Fenster hat sich nicht gemeldet – zweiter Versuch im Standardbrowser.")
+                print("Das Fenster hat sich nicht gemeldet, zweiter Versuch im Standardbrowser.")
                 try:
                     open_in_browser(f"{url}#t={zugang.new_ticket()}")
                 except Exception as exc:

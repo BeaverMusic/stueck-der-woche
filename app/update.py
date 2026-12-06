@@ -65,24 +65,24 @@ def parse_version(text: str) -> tuple:
 def _get(url: str, limit: int = MAX_DOWNLOAD, accept: str = "application/vnd.github+json") -> bytes:
     host = urllib.parse.urlsplit(url).hostname or ""
     if urllib.parse.urlsplit(url).scheme != "https" or host not in ALLOWED_HOSTS:
-        raise UpdateError(f"Unerwartete Download-Adresse ({host}) – abgebrochen.")
+        raise UpdateError(f"Unerwartete Download-Adresse ({host}), abgebrochen.")
     req = urllib.request.Request(url, headers={"User-Agent": f"StueckDerWoche/{VERSION}", "Accept": accept})
     try:
         with urllib.request.urlopen(req, timeout=60) as resp:
             final = urllib.parse.urlsplit(resp.geturl()).hostname or ""
             if final not in ALLOWED_HOSTS:
-                raise UpdateError(f"Weiterleitung zu unerwarteter Adresse ({final}) – abgebrochen.")
+                raise UpdateError(f"Weiterleitung zu unerwarteter Adresse ({final}), abgebrochen.")
             data = resp.read(limit + 1)
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
             raise UpdateError("Auf GitHub gibt es noch keine veröffentlichte Version.")
         if exc.code == 403:
-            raise UpdateError("GitHub lässt gerade keine weiteren Anfragen zu – später erneut versuchen.")
+            raise UpdateError("GitHub lässt gerade keine weiteren Anfragen zu. Bitte später noch einmal versuchen.")
         raise UpdateError(f"GitHub meldet einen Fehler (HTTP {exc.code}).")
     except urllib.error.URLError as exc:
         raise UpdateError(f"GitHub ist nicht erreichbar ({exc.reason}).")
     if len(data) > limit:
-        raise UpdateError("Die Datei ist unerwartet groß – abgebrochen.")
+        raise UpdateError("Die Datei ist unerwartet groß, abgebrochen.")
     return data
 
 
@@ -137,10 +137,10 @@ def _safe_extract(zf: zipfile.ZipFile, dest: Path) -> None:
     for info in zf.infolist():
         target = (dest / info.filename).resolve()
         if root not in target.parents and target != root:
-            raise UpdateError("Ungültiger Eintrag im Update – abgebrochen.")
+            raise UpdateError("Ungültiger Eintrag im Update, abgebrochen.")
         mode = info.external_attr >> 16
         if (mode & 0o170000) == 0o120000:
-            raise UpdateError("Das Update enthält eine Verknüpfung – abgebrochen.")
+            raise UpdateError("Das Update enthält eine Verknüpfung, abgebrochen.")
         if info.is_dir():
             target.mkdir(parents=True, exist_ok=True)
             continue
@@ -152,7 +152,7 @@ def _safe_extract(zf: zipfile.ZipFile, dest: Path) -> None:
 
 def _writable(folder: Path) -> bool:
     """Darf die App in diesem Ordner schreiben? os.access sagt das unter Windows nicht
-    zuverlässig (es prüft nur den Schreibschutz, nicht die Zugriffsrechte) – darum ausprobieren."""
+    zuverlässig (es prüft nur den Schreibschutz, nicht die Rechte), also ausprobieren."""
     try:
         with tempfile.TemporaryFile(dir=folder):
             return True
@@ -167,7 +167,7 @@ def _verified_download(url: str, name: str, sums_url: str) -> bytes:
     expected = next((line.split()[0].lower() for line in sums.splitlines()
                      if line.strip().endswith(name)), "")
     if not re.fullmatch(r"[0-9a-f]{64}", expected) or hashlib.sha256(data).hexdigest() != expected:
-        raise UpdateError("Die Prüfsumme des Updates stimmt nicht – es wurde nichts verändert.")
+        raise UpdateError("Die Prüfsumme des Updates stimmt nicht. Es wurde nichts verändert.")
     return data
 
 
@@ -201,7 +201,7 @@ def install() -> dict:
     if not info["zip"] or not info["sums"]:
         raise UpdateError("Zu dieser Version fehlen die Update-Dateien auf GitHub.")
     if not _writable(APP_DIR.parent):
-        raise UpdateError("Keine Schreibrechte für den Programmordner – bitte neu installieren.")
+        raise UpdateError("Keine Schreibrechte für den Programmordner. Bitte neu installieren.")
 
     data = _verified_download(info["zip"], info["zip_name"], info["sums"])
 
@@ -215,10 +215,10 @@ def install() -> dict:
         src = tmp / "inhalt" / "stueck-der-woche"
         init = src / "app" / "__init__.py"
         if not init.is_file():
-            raise UpdateError("Das Update ist unvollständig – es wurde nichts verändert.")
+            raise UpdateError("Das Update ist unvollständig. Es wurde nichts verändert.")
         m = re.search(r'VERSION\s*=\s*"([^"]+)"', init.read_text("utf-8"))
         if not m or m.group(1) != info["latest"]:
-            raise UpdateError("Die Versionsnummer im Update passt nicht – es wurde nichts verändert.")
+            raise UpdateError("Die Versionsnummer im Update passt nicht. Es wurde nichts verändert.")
 
         new = tmp / "programm"
         new.mkdir()
@@ -279,7 +279,7 @@ def _remove_signature(app: Path) -> None:
 
 def restart(own_window: bool) -> bool:
     """Neue Version starten; sie beendet die laufende und übernimmt. Gibt True zurück, wenn
-    stattdessen ein Installer bereitliegt (Windows) – dann beendet sich die laufende App und
+    stattdessen ein Installer bereitliegt (Windows). Dann beendet sich die laufende App und
     startet ihn zuletzt mit start_setup()."""
     if setup_ready():
         return True

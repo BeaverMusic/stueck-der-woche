@@ -14,7 +14,7 @@ SPOTIFY_RE = re.compile(
 
 def qr_svg(url: str, border: int = 4) -> str:
     """Erzeugt einen QR-Code (Fehlerkorrektur M) als skalierbares SVG. Der weiße Rand
-    ist vier Kästchen breit – so verlangt es die Norm, damit jedes Gerät den Code erkennt."""
+    ist vier Kästchen breit, wie es die Norm verlangt."""
     url = (url or "").strip()
     if not url:
         raise ValueError("Kein Link angegeben")
@@ -130,9 +130,9 @@ def make_code(service: str, url: str) -> tuple[str, str]:
             return spotify_svg(url), ""
         except RuntimeError as exc:
             # Spotifys Code-Dienst ist nicht erreichbar: Ein QR-Code führt zum selben Ziel.
-            storage.log("Code", f"Spotify-Code nicht verfügbar ({exc}) – QR-Code als Ersatz")
+            storage.log("Code", f"Spotify-Code nicht verfügbar ({exc}), QR-Code als Ersatz")
             link = url if url.startswith("http") else "https://open.spotify.com/" + "/".join(url.split(":")[1:3])
-            return qr_svg(link), "Der Spotify-Code ist gerade nicht abrufbar – ersatzweise wurde ein QR-Code erstellt."
+            return qr_svg(link), "Der Spotify-Code ist gerade nicht abrufbar, stattdessen gibt es einen QR-Code."
     if service == "youtube":
         if not re.search(r"(youtube\.com|youtu\.be)/", url):
             raise ValueError("Das ist kein YouTube-Link")

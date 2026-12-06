@@ -1,9 +1,7 @@
 """Übersetzt kurze englische Texte (Beschreibungen, Bezeichnungen) ins Deutsche.
 
 Genutzt wird der kostenlose Dienst MyMemory (ohne Schlüssel, begrenzte
-Tagesmenge). Ergebnisse werden dauerhaft zwischengespeichert. Sobald in
-einer späteren Etappe die KI-Anbindung da ist, kann sie diese Aufgabe
-übernehmen – die Schnittstelle bleibt gleich.
+Tagesmenge). Ergebnisse werden dauerhaft zwischengespeichert.
 """
 
 from __future__ import annotations
@@ -37,7 +35,7 @@ def _one(text: str) -> str:
     url = API + "?" + urllib.parse.urlencode({"q": text, "langpair": "en|de"})
     try:
         from .wiki import user_agent
-        # ohne Kontaktadresse – die ist nur für Wikimedia gedacht
+        # ohne Kontaktadresse, die ist nur für Wikimedia
         req = urllib.request.Request(url, headers={"User-Agent": user_agent(contact=False)})
         with urllib.request.urlopen(req, timeout=8) as resp:
             data = json.load(resp)
@@ -66,7 +64,7 @@ def cached(text: str) -> str | None:
 
 
 def to_german(texts: list[str], budget: float = 2.5) -> list[str]:
-    """Übersetzt mehrere Texte gleichzeitig – aber höchstens „budget“ Sekunden lang.
+    """Übersetzt mehrere Texte gleichzeitig, höchstens „budget“ Sekunden lang.
     Was bis dahin nicht fertig ist, bleibt vorerst englisch; die Übersetzung läuft
     im Hintergrund weiter und steht beim nächsten Mal sofort bereit."""
     if not texts:

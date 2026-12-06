@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Installiert oder aktualisiert „Stück der Woche“. Die App braucht nur Python 3.
 #
-# Das Programm wird an einen festen Ort kopiert – danach kann der heruntergeladene
+# Das Programm wird an einen festen Ort kopiert, danach kann der heruntergeladene
 # Ordner gelöscht werden:
 #   macOS:  Programme (/Applications)/Stück der Woche.app  (Programm steckt in der App)
 #   Linux:  ~/.local/share/stueck-der-woche/programm  + Eintrag im Anwendungsmenü
 # Blätter, Einstellungen und Schlüssel bleiben bei einem Update erhalten.
 # Fehlt Python, wird es automatisch installiert (macOS: offizielles Paket von
-# python.org, Linux: über den Paketmanager) – dafür fragt der Rechner nach dem Passwort.
+# python.org, Linux: über den Paketmanager). Dafür fragt der Rechner nach dem Passwort.
 #
 # Aufruf im Terminal:  bash install.sh
 #   bash install.sh --chromium   lädt den eigenen Chromium (PDF-Export) in jedem Fall
@@ -56,7 +56,7 @@ find_python() {
               /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do
     path="$(command -v "$cand" 2>/dev/null)" || continue
     # macOS: /usr/bin/python3 ist ohne Entwicklerwerkzeuge nur ein Platzhalter, der beim
-    # Aufruf ein Installationsfenster öffnet – dann überspringen.
+    # Aufruf ein Installationsfenster öffnet. Den überspringen.
     if [ "$OS" = "Darwin" ] && [ "$path" = "/usr/bin/python3" ] && ! xcode-select -p >/dev/null 2>&1; then
       continue
     fi
@@ -72,7 +72,7 @@ install_python_mac() {
   echo "Python wird jetzt automatisch installiert (offizielles Paket von python.org, ca. 70 MB)."
   local list v url pkg
   list="$(curl -fsSL https://www.python.org/ftp/python/ 2>/dev/null)" || {
-    echo "python.org ist nicht erreichbar – bitte Internetverbindung prüfen."; return 1; }
+    echo "python.org ist nicht erreichbar. Bitte die Internetverbindung prüfen."; return 1; }
   # Neueste fertige Version suchen, für die es ein macOS-Paket gibt
   for v in $(printf '%s\n' "$list" | grep -oE 'href="3\.[0-9]+\.[0-9]+/"' | grep -oE '3\.[0-9]+\.[0-9]+' | sort -t. -k1,1n -k2,2n -k3,3n -u | tail -n 8 | sort -t. -k1,1nr -k2,2nr -k3,3nr); do
     url="https://www.python.org/ftp/python/$v/python-$v-macos11.pkg"
@@ -87,10 +87,10 @@ install_python_mac() {
   local sig
   if ! sig="$(pkgutil --check-signature "$pkg" 2>/dev/null)" \
      || ! printf '%s\n' "$sig" | grep -q "Developer ID Installer: Python Software Foundation"; then
-    echo "Die Signatur des Pakets ist nicht in Ordnung – Abbruch."
+    echo "Die Signatur des Pakets ist nicht in Ordnung, abgebrochen."
     rm -f "$pkg"; return 1
   fi
-  echo "Installiere Python $v – bitte gleich das Passwort deines Mac-Benutzers eingeben"
+  echo "Installiere Python $v. Gleich fragt der Mac nach deinem Passwort"
   echo "(beim Tippen erscheinen keine Zeichen, das ist normal):"
   sudo installer -pkg "$pkg" -target / || { rm -f "$pkg"; return 1; }
   rm -f "$pkg"
@@ -101,7 +101,7 @@ install_python_mac() {
 }
 
 install_python_linux() {
-  echo "Python wird jetzt über den Paketmanager installiert – bitte ggf. das Passwort eingeben:"
+  echo "Python wird jetzt über den Paketmanager installiert, eventuell mit Passwort:"
   if command -v pacman >/dev/null 2>&1; then sudo pacman -S --needed --noconfirm python
   elif command -v apt-get >/dev/null 2>&1; then sudo apt-get update && sudo apt-get install -y python3
   elif command -v dnf >/dev/null 2>&1; then sudo dnf install -y python3
@@ -129,7 +129,7 @@ VER="$("$PY" -c 'from app import VERSION; print(VERSION)')"
 
 # ------------------------------------------------------------ 2. Programm kopieren
 progress "Programm installieren (Version $VER)"
-# Läuft die App gerade, wird sie beendet – sie startet danach in der neuen Version.
+# Läuft die App gerade, wird sie beendet und startet danach in der neuen Version.
 if [ "$OS" = "Darwin" ]; then
   CONFIG="$HOME/Library/Application Support/StueckDerWoche"
 else
@@ -152,7 +152,7 @@ except Exception:
 EOF
 if [ "$OS" = "Darwin" ] && [ ! -w "$APP" ]; then
   # Der Programme-Ordner gehört dem System. Die App wird einmalig mit Passwort angelegt
-  # und gehört danach dir – Updates gehen dann ohne Passwort.
+  # und gehört danach dir, Updates gehen dann ohne Passwort.
   if [ -w /Applications ] && [ ! -e "$APP" ]; then
     mkdir -p "$APP"
   else
@@ -169,7 +169,7 @@ if [ "$SRC" != "$DEST" ]; then
   [ -f "$SRC/LICENSE" ] && cp "$SRC/LICENSE" "$TMP/"
   find "$TMP" -name "__pycache__" -type d -prune -exec rm -rf {} + 2>/dev/null || true
   chmod +x "$TMP/deinstallieren.sh"
-  # Erst vollständig kopieren, dann austauschen – so bleibt nie eine halbe Version zurück.
+  # Erst vollständig kopieren, dann austauschen, damit nie eine halbe Version zurückbleibt.
   rm -rf "$DEST.alt"
   [ -d "$DEST" ] && mv "$DEST" "$DEST.alt"
   mv "$TMP" "$DEST"
@@ -186,7 +186,7 @@ if [ -n "$FOUND" ]; then
   echo "Gefunden: $FOUND"
   echo "Die App öffnet sich darin als eigenes Fenster."
 else
-  echo "Kein Chrome/Chromium-Browser gefunden – die App öffnet sich im Standardbrowser."
+  echo "Kein Chrome/Chromium-Browser gefunden, die App öffnet sich im Standardbrowser."
 fi
 
 # ------------------------------------------------------------ 4. Chromium für PDF
@@ -195,11 +195,11 @@ HAVE_SHELL=$("$PY" -c "from app import chromium; print(chromium.installed() or '
 if [ -n "$HAVE_SHELL" ] && [ "$FORCE_CHROMIUM" = "0" ]; then
   echo "Bereits vorhanden: $HAVE_SHELL"
 elif [ -n "$FOUND" ] && [ "$FORCE_CHROMIUM" = "0" ]; then
-  echo "Nicht nötig – der PDF-Export nutzt den gefundenen Browser."
+  echo "Nicht nötig, der PDF-Export nutzt den gefundenen Browser."
   echo "(Eigenen Chromium trotzdem laden:  bash install.sh --chromium)"
 else
   if ! "$PY" -m app.chromium; then
-    echo "Der PDF-Export funktioniert ohne Chromium nicht – „Drucken …“ in der App geht aber."
+    echo "Ohne Chromium gibt es keinen PDF-Export, „Drucken …“ in der App geht aber."
     echo "Später erneut versuchen mit:  bash install.sh --chromium"
   fi
 fi

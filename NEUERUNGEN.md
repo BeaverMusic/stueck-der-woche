@@ -1,5 +1,13 @@
 # Neuerungen
 
+## 0.7.1
+Neu
+- Form des Porträts wählbar: oben rund (wie bisher), rechteckig, mit abgerundeten Ecken oder als Kreis. Die Form für alle Blätter steht unter Einstellungen → Blatt & Schrift, im Editor lässt sie sich beim Bild für ein einzelnes Blatt ändern.
+
+Verbessert
+- Texte in der App, in der Anleitung und im Code überarbeitet: kürzer und direkter.
+- Die Seite „nicht verbunden“ nennt jetzt auch das Startmenü (Windows).
+
 ## 0.7
 Neu
 - Windows 10/11 wird ab Version 0.7 unterstützt

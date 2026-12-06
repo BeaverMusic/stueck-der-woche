@@ -12,7 +12,7 @@ ihre Adresse aufrufen und z. B. die API-Schlüssel lesen. Deshalb:
   Anfragen ohne ihn werden abgelehnt.
 
 Der Schlüssel taucht nie in einer Befehlszeile auf (die könnten andere Benutzer
-in der Prozessliste sehen) – darum der Umweg über die Startdatei.
+in der Prozessliste sehen), deshalb der Umweg über die Startdatei.
 """
 
 from __future__ import annotations
@@ -64,7 +64,7 @@ def stored_key() -> str:
 
 def prepare(keep: bool = False) -> str:
     """Schlüssel festlegen, noch bevor der Server Anfragen annimmt. ``keep`` behält den
-    bisherigen – nach einem Update oder Absturz, damit das schon offene Fenster
+    bisherigen nach einem Update oder Absturz, damit das schon offene Fenster
     weiterarbeiten kann. Sonst gibt es bei jedem Start einen neuen."""
     key = (stored_key() if keep else "") or secrets.token_urlsafe(32)
     with _lock:
@@ -129,7 +129,7 @@ def proof(nonce: str, key: str | None = None) -> str:
 
 
 def new_ticket() -> str:
-    """Einmal-Eintrittskarte (zwei Minuten gültig) – Notlösung, falls ein Browser die
+    """Einmal-Eintrittskarte (zwei Minuten gültig) als Notlösung, falls ein Browser die
     Startdatei nicht öffnen kann. Sie wird im Fenster gegen den Schlüssel getauscht."""
     ticket = secrets.token_urlsafe(24)
     with _lock:

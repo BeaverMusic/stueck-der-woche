@@ -1,4 +1,4 @@
-"""KI-Vorschläge für den Infotext – mit austauschbaren Anbietern.
+"""KI-Vorschläge für den Infotext, mit austauschbaren Anbietern.
 
 Anbieter:
 - "claude_code": Claude-Abo (Pro/Max) über das installierte Claude Code (`claude -p`)
@@ -115,7 +115,7 @@ def build_prompt(sheet: dict, sources: str, wish: str, previous: str) -> str:
 
 
 def parse_answer(raw: str) -> dict:
-    """Holt Text und Prüfliste aus der Antwort – auch wenn das Modell Text drumherum schreibt."""
+    """Holt Text und Prüfliste aus der Antwort, auch wenn das Modell etwas drumherum schreibt."""
     raw = (raw or "").strip()
     raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw)
     start, end = raw.find("{"), raw.rfind("}")
@@ -130,14 +130,14 @@ def parse_answer(raw: str) -> dict:
             pass
     if not raw:
         raise AIError("Die KI hat keinen Text geliefert.")
-    return {"text": raw, "pruefen": ["Die Antwort hatte nicht das erwartete Format – bitte besonders sorgfältig prüfen."]}
+    return {"text": raw, "pruefen": ["Die Antwort hatte nicht das erwartete Format. Bitte besonders sorgfältig prüfen."]}
 
 
 # ------------------------------------------------------------------ Anbieter: Claude-Abo über Claude Code
 
 
 def find_claude() -> str | None:
-    """Sucht das Programm „claude“ – auch dort, wo es ein per Doppelklick
+    """Sucht das Programm „claude“, auch dort, wo es ein per Doppelklick
     gestartetes Programm nicht im Suchpfad hat."""
     custom = storage.load_settings().get("claude_path", "").strip()
     if custom and Path(custom).expanduser().is_file():
@@ -156,7 +156,7 @@ def find_claude() -> str | None:
     return None
 
 
-# Laufende Hilfsprogramme (Claude Code, Kurzbefehle) – damit „Abbrechen“ sie beenden kann
+# Laufende Hilfsprogramme (Claude Code, Kurzbefehle), damit „Abbrechen“ sie beenden kann
 _running: set = set()
 _running_lock = threading.Lock()
 _cancelled: set = set()
@@ -205,7 +205,7 @@ _ALL_TOOLS = ("Bash,Edit,MultiEdit,Write,Read,Glob,Grep,LS,WebFetch,WebSearch,No
 
 
 def _claude_flags(exe: str) -> list:
-    """Sicherheitsschalter: Die KI soll nur Text schreiben – keine Befehle ausführen,
+    """Sicherheitsschalter: Die KI soll nur Text schreiben, keine Befehle ausführen,
     keine Dateien lesen und keine Erweiterungen (MCP) nutzen. Das schützt davor, dass
     eingeschleuste Anweisungen in Quelltexten aus dem Internet etwas auf dem Rechner tun."""
     try:
@@ -235,7 +235,7 @@ def _claude_code(prompt: str, model: str) -> str:
     exe = find_claude()
     if not exe:
         raise AIError("Claude Code ist nicht installiert. Anleitung: LIESMICH.md, Abschnitt „KI-Infotexte“.")
-    # Die Anfrage geht über die Standardeingabe – nicht als Programmargument,
+    # Die Anfrage geht über die Standardeingabe, nicht als Programmargument,
     # das andere Programme in der Prozessliste sehen könnten.
     cmd = [exe, "-p", "--output-format", "json", "--max-turns", "1", *_claude_flags(exe)]
     if model:
@@ -260,7 +260,7 @@ def _claude_code(prompt: str, model: str) -> str:
         raise AIError("Claude Code ist nicht angemeldet. Einmal im Terminal „claude“ starten und mit dem "
                       "Claude-Konto anmelden.")
     if "limit" in low or "usage" in low:
-        raise AIError("Das Nutzungslimit deines Claude-Abos ist gerade erreicht – später erneut versuchen "
+        raise AIError("Das Nutzungslimit deines Claude-Abos ist gerade erreicht. Später noch einmal versuchen "
                       f"oder einen anderen Anbieter wählen. ({message[:160]})")
     raise AIError(f"Claude Code meldet: {message[:300]}")
 
@@ -284,7 +284,7 @@ def _post_json(url: str, body: dict, headers: dict, timeout: int = 180) -> dict:
 
 def _error_text(exc: urllib.error.HTTPError) -> str:
     """Fehlermeldung des Dienstes herausholen. Google schickt sie als Liste
-    ([{"error": {...}}]), andere als Objekt – beides wird verstanden."""
+    ([{"error": {...}}]), andere als Objekt."""
     try:
         raw = exc.read().decode("utf-8", "replace")
     except Exception:
@@ -305,11 +305,11 @@ def _error_text(exc: urllib.error.HTTPError) -> str:
 
 def _http_message(code: int, msg: str) -> str:
     if code in (401, 403) or (code == 400 and "api key" in msg.lower()):
-        return f"Der Schlüssel wurde abgelehnt – bitte in den Einstellungen prüfen (vollständig kopiert?). {msg[:200]}".strip()
+        return f"Der Schlüssel wurde abgelehnt. Bitte in den Einstellungen prüfen (vollständig kopiert?). {msg[:200]}".strip()
     if code == 404:
-        return f"Modell oder Adresse nicht gefunden – mit „Modelle laden“ ein verfügbares Modell wählen. {msg[:200]}".strip()
+        return f"Modell oder Adresse nicht gefunden. Mit „Modelle laden“ ein verfügbares Modell wählen. {msg[:200]}".strip()
     if code == 429:
-        return f"Das Kontingent des Dienstes ist gerade aufgebraucht – später erneut versuchen. {msg[:200]}".strip()
+        return f"Das Kontingent des Dienstes ist gerade aufgebraucht. Später noch einmal versuchen. {msg[:200]}".strip()
     return f"Der KI-Dienst meldet einen Fehler (HTTP {code}). {msg[:300]}".strip()
 
 
@@ -327,7 +327,7 @@ def _anthropic(prompt: str, key: str, model: str) -> str:
 
 
 def _is_local(host: str) -> bool:
-    """Eigener Rechner oder Heimnetz – dort ist eine unverschlüsselte Adresse üblich (z. B. Ollama)."""
+    """Eigener Rechner oder Heimnetz, dort ist http:// üblich (z. B. Ollama)."""
     import ipaddress
     host = (host or "").lower()
     if host in ("localhost", "") or host.endswith((".local", ".lan", ".home", ".internal")) or "." not in host and ":" not in host:
@@ -345,7 +345,7 @@ def _check_base(base: str, key: str) -> None:
     if parts.scheme not in ("http", "https") or not parts.hostname:
         raise AIError("Die Adresse des KI-Dienstes muss mit https:// (oder bei lokalen Modellen http://) beginnen.")
     if parts.scheme == "http" and key and not _is_local(parts.hostname):
-        raise AIError("Die Adresse des KI-Dienstes ist unverschlüsselt (http://) – der Schlüssel wird so nicht "
+        raise AIError("Die Adresse des KI-Dienstes ist unverschlüsselt (http://), so wird der Schlüssel nicht "
                       "gesendet. Bitte eine Adresse mit https:// eintragen.")
 
 
@@ -353,7 +353,7 @@ def _openai(prompt: str, base: str, key: str, model: str) -> str:
     if not base:
         raise AIError("Keine Adresse für den KI-Dienst hinterlegt.")
     if not model:
-        raise AIError("Kein Modell gewählt – in den Einstellungen „Modelle laden“ und eines auswählen.")
+        raise AIError("Kein Modell gewählt. In den Einstellungen „Modelle laden“ und eines auswählen.")
     _check_base(base, key)
     headers = {"Authorization": f"Bearer {key}"} if key else {}
     url = base.rstrip("/") + "/chat/completions"
@@ -361,7 +361,7 @@ def _openai(prompt: str, base: str, key: str, model: str) -> str:
     try:
         data = _post_json(url, body, headers)
     except AIError as exc:
-        # Manche Modelle lassen keine eigene „temperature“ zu – dann ohne sie
+        # Manche Modelle lassen keine eigene „temperature“ zu, dann ohne
         if exc.status != 400 or "temperature" not in str(exc).lower():
             raise
         del body["temperature"]
@@ -385,7 +385,7 @@ def _best_gemini(models: list[str]) -> str:
 
 def _gemini(prompt: str, key: str, model: str) -> str:
     if not key:
-        raise AIError("Noch kein Gemini-Schlüssel hinterlegt – in den Einstellungen unter „KI-Anbindung“ "
+        raise AIError("Noch kein Gemini-Schlüssel hinterlegt. Bitte in den Einstellungen unter „KI-Anbindung“ "
                       "eintragen (kostenlos, Anleitung dort).")
     model = model or DEFAULT_GEMINI_MODEL
     try:
@@ -402,7 +402,7 @@ def _gemini(prompt: str, key: str, model: str) -> str:
             raise exc
         if not best or best == model:
             raise exc
-        storage.log("KI", f"Gemini-Modell {model} nicht verfügbar – nutze {best}")
+        storage.log("KI", f"Gemini-Modell {model} nicht verfügbar, nutze {best}")
         storage.save_settings({"gemini_model": best})
         return _openai(prompt, GEMINI_BASE, key, best)
 
@@ -482,7 +482,7 @@ def _apple(prompt: str, name: str) -> str:
 
 def default_provider(s: dict) -> str:
     """Ohne ausdrückliche Wahl: Gemini (empfohlen), wenn ein Schlüssel da ist, sonst das Claude-Abo,
-    falls Claude Code installiert ist – sonst ebenfalls Gemini (die App erklärt dann die Einrichtung)."""
+    falls Claude Code installiert ist, sonst ebenfalls Gemini (die App zeigt dann die Einrichtung)."""
     if s.get("ai_provider"):
         return s["ai_provider"]
     if s.get("gemini_key"):
@@ -521,7 +521,7 @@ def complete(prompt: str) -> str:
     if p == "openai":
         return _openai(prompt, s.get("openai_base", "").strip(), s.get("openai_key", "").strip(),
                        s.get("openai_model", "").strip())
-    raise AIError("Noch kein KI-Anbieter eingerichtet – bitte in den Einstellungen (Zahnrad) unter „KI-Anbindung“ wählen.")
+    raise AIError("Noch kein KI-Anbieter eingerichtet. Bitte in den Einstellungen (Zahnrad) unter „KI-Anbindung“ wählen.")
 
 
 def generate(sheet: dict, sources: str, wish: str = "", previous: str = "") -> dict:

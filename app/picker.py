@@ -1,8 +1,8 @@
 """Ordner- und Dateiauswahl mit dem Dialog des Betriebssystems (Finder bzw. Linux-Dateimanager).
 
-macOS: AppleScript („choose folder“ / „choose file“) – kein Zusatzprogramm nötig.
-Linux: kdialog (KDE), zenity (GNOME/GTK), yad – oder notfalls Tkinter.
-Windows: Tkinter (gehört zu Python) – kein Zusatzprogramm nötig.
+macOS: AppleScript („choose folder“ / „choose file“), ohne Zusatzprogramm.
+Linux: kdialog (KDE), zenity (GNOME/GTK), yad oder notfalls Tkinter.
+Windows: Tkinter (gehört zu Python).
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ def _run(cmd: list[str]) -> str | None:
 
 
 def _mac(title: str, start: str, folder: bool) -> str | None:
-    # Titel und Startordner gehen als Argumente hinein – nichts wird in den
+    # Titel und Startordner gehen als Argumente hinein, nichts wird in den
     # AppleScript-Text eingesetzt, also keine Probleme mit Anführungszeichen.
     script = [
         "on run argv",
@@ -90,7 +90,7 @@ def _linux(title: str, start: str, folder: bool) -> str | None:
         import tkinter  # noqa: F401
     except Exception:
         raise PickerError(
-            "Kein Auswahlfenster verfügbar. Bitte den Pfad eintippen – oder „kdialog“ bzw. „zenity“ installieren."
+            "Kein Auswahlfenster verfügbar. Bitte den Pfad eintippen oder „kdialog“ bzw. „zenity“ installieren."
         )
     try:
         proc = subprocess.run([sys.executable, "-c", _TK, title, start, "1" if folder else ""], 
@@ -98,7 +98,7 @@ def _linux(title: str, start: str, folder: bool) -> str | None:
     except subprocess.TimeoutExpired:
         return None
     if proc.returncode != 0:
-        raise PickerError("Das Auswahlfenster ließ sich nicht öffnen. Bitte den Pfad eintippen – "
+        raise PickerError("Das Auswahlfenster ließ sich nicht öffnen. Bitte den Pfad eintippen "
                           "oder „kdialog“ bzw. „zenity“ installieren.")
     return proc.stdout.strip() or None
 

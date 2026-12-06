@@ -4,7 +4,7 @@
 - Spotify: Spotify Web API (eigene Entwickler-App; benötigt Spotify Premium)
 - Apple Music: Apples freie Suchschnittstelle (ohne Schlüssel)
 
-Ergebnisse werden 7 Tage zwischengespeichert – das schont das YouTube-Kontingent.
+Ergebnisse werden 7 Tage zwischengespeichert, das schont das YouTube-Kontingent.
 """
 
 from __future__ import annotations
@@ -162,9 +162,9 @@ def _youtube_error(exc: urllib.error.HTTPError) -> MediaError:
     if "quota" in reasons.lower():
         return MediaError("Das YouTube-Tageskontingent ist aufgebraucht (morgen geht es wieder)", "quota")
     if "API key not valid" in message or "keyInvalid" in reasons or exc.code == 400:
-        return MediaError("Der YouTube-Schlüssel ist ungültig – bitte in den Einstellungen prüfen", "badkey")
+        return MediaError("Der YouTube-Schlüssel ist ungültig. Bitte in den Einstellungen prüfen", "badkey")
     if exc.code == 403:
-        return MediaError("YouTube verweigert den Zugriff – ist die „YouTube Data API v3“ im "
+        return MediaError("YouTube verweigert den Zugriff. Ist die „YouTube Data API v3“ im "
                           "Google-Cloud-Projekt aktiviert?", "badkey")
     return MediaError(f"YouTube meldet einen Fehler (HTTP {exc.code})")
 
@@ -182,7 +182,7 @@ def _youtube_test() -> str:
         raise _youtube_error(exc)
     except Exception as exc:
         raise MediaError("YouTube ist gerade nicht erreichbar (Internetverbindung?)") from exc
-    return "Funktioniert – der Schlüssel ist gültig."
+    return "Funktioniert, der Schlüssel ist gültig."
 
 
 def _unescape(text: str) -> str:
@@ -220,7 +220,7 @@ def _spotify_token() -> str:
                             b"grant_type=client_credentials")
         except urllib.error.HTTPError as exc:
             if exc.code in (400, 401):
-                raise MediaError("Spotify-Client-ID oder -Secret ist falsch – bitte in den Einstellungen prüfen", "badkey")
+                raise MediaError("Spotify-Client-ID oder -Secret ist falsch. Bitte in den Einstellungen prüfen", "badkey")
             raise MediaError(f"Spotify-Anmeldung fehlgeschlagen (HTTP {exc.code})")
         except Exception as exc:
             raise MediaError("Spotify ist gerade nicht erreichbar (Internetverbindung?)") from exc
@@ -248,7 +248,7 @@ def spotify(query: str) -> list[dict]:
             raise MediaError("Spotify verweigert den Zugriff. Ist das Premium-Abo des App-Kontos "
                              f"aktiv? {msg}".strip(), "badkey")
         if exc.code == 429:
-            raise MediaError("Zu viele Spotify-Anfragen – bitte kurz warten")
+            raise MediaError("Zu viele Spotify-Anfragen, bitte kurz warten")
         raise MediaError(f"Spotify meldet einen Fehler (HTTP {exc.code}) {msg}".strip())
     except Exception as exc:
         raise MediaError("Spotify ist gerade nicht erreichbar (Internetverbindung?)") from exc
@@ -336,4 +336,4 @@ def test(service: str) -> str:
         except OSError:
             pass
     results = SERVICES[service](probe)
-    return f"Funktioniert – {len(results)} Treffer bei der Testsuche."
+    return f"Funktioniert, {len(results)} Treffer bei der Testsuche."

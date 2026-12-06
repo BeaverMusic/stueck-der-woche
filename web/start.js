@@ -2,7 +2,7 @@
 
    Zugang: Die App beantwortet nur Anfragen ihres eigenen Fensters. Dafür gibt sie dem
    Fenster beim Öffnen einen Schlüssel mit (hinter dem # in der Adresse). Er wird hier
-   gemerkt – nur für dieses Fenster – und sofort wieder aus der Adresse entfernt. */
+   nur für dieses Fenster gemerkt und sofort wieder aus der Adresse entfernt. */
 (function () {
   "use strict";
 

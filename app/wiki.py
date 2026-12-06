@@ -106,7 +106,7 @@ def _host_lock(host: str) -> threading.BoundedSemaphore:
 
 def user_agent(contact: bool = True) -> str:
     """Absenderkennung nach den Wikimedia-Regeln: App-Name, Version, Zweck, Kontakt.
-    Die Kontaktadresse geht nur an Wikimedia – andere Dienste bekommen sie nicht."""
+    Die Kontaktadresse geht nur an Wikimedia, nicht an andere Dienste."""
     from . import VERSION
     contact = storage.load_settings().get("wiki_contact", "").strip() if contact else ""
     contact = f"; {contact}" if contact else ""
@@ -156,7 +156,7 @@ def _fetch(full: str, timeout: float = 15) -> dict:
                 break  # ein Zertifikatsproblem löst sich durch Warten nicht
             time.sleep(1.0 * (attempt + 1))
     reason = describe(last) if last else "unbekannt"
-    storage.log("Netz", f"{host}: {reason} – {full[:200]}")
+    storage.log("Netz", f"{host}: {reason}: {full[:200]}")
     if isinstance(last, urllib.error.HTTPError) and last.code == 403:
         raise LookupError_(f"{host} hat die Anfrage abgelehnt. Bitte in den Einstellungen unter "
                            "„Verbindungen prüfen“ nachsehen und das Ergebnis weitergeben.")

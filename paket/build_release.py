@@ -22,11 +22,11 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from app import VERSION  # noqa: E402
 
-# Was zur Programm-ZIP gehört (alles andere – Tests, .git, dist – bleibt draußen)
+# Was zur Programm-ZIP gehört (Tests, .git, dist usw. bleiben draußen)
 INCLUDE = ["app", "web", "paket", "stueck_der_woche.py", "install.sh", "deinstallieren.sh",
            "start.sh", "start.command", "LIESMICH.md", "README.md", "LICENSE"]
 SKIP_PARTS = {"__pycache__", ".DS_Store", "src", "pkg"}
-# Immer ausführbar – auch wenn die Rechte beim Hochladen über die GitHub-Webseite verloren gingen
+# Immer ausführbar, auch wenn die Rechte beim Hochladen über die GitHub-Webseite verloren gingen
 EXECUTABLE = {"install.sh", "deinstallieren.sh", "start.sh", "start.command", "stueck_der_woche.py",
               "paket/mac/StueckDerWoche", "paket/build_release.py", "paket/mac/build_dmg.py"}
 

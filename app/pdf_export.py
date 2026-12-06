@@ -50,7 +50,7 @@ def export(base_url: str, mode: str, ids: list[str], overwrite: str = "ask") -> 
     url = f"{base_url}/print.html?mode={mode}&ids={quote(','.join(ids))}"
     with _lock:
         # Der unsichtbare Browser weist sich mit dem Zugangsschlüssel aus (als Kopfzeile,
-        # nicht in der Adresse – die wäre in der Prozessliste sichtbar).
+        # nicht in der Adresse, die wäre in der Prozessliste sichtbar).
         browser.print_pdf(url, target, *SIZE_MM[mode], headers={"X-App-Key": zugang.current_key()})
     return {"path": str(target), "name": target.name}
 

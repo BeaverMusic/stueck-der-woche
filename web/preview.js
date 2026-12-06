@@ -3,7 +3,7 @@
   "use strict";
   const stage = document.getElementById("stage");
 
-  // Das ganze Blatt muss sichtbar sein – Breite UND Höhe berücksichtigen.
+  // Das ganze Blatt muss sichtbar sein, also Breite und Höhe berücksichtigen.
   function fit() {
     const w = stage.offsetWidth || 559;
     const h = stage.offsetHeight || 794;

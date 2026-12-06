@@ -17,14 +17,14 @@
 
 [Setup]
 AllowNoIcons=yes
-; Feste Kennung der App – nie ändern, sonst erkennt Windows Updates nicht als dieselbe App
+; Feste Kennung der App. Nie ändern, sonst erkennt Windows Updates nicht als dieselbe App
 AppId={{26A85D63-CB5F-4F5B-AE23-208A0C422FD4}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 AppPublisher=BeaverMusic
 AppPublisherURL=https://github.com/BeaverMusic/stueck-der-woche
-VersionInfoDescription={#AppName} – Installation
+VersionInfoDescription=Installation von {#AppName}
 ; Ohne Administratorrechte nach %LOCALAPPDATA%\Programs; im Assistenten umschaltbar
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
@@ -61,12 +61,12 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\python\pythonw.exe"; Paramete
 
 [Run]
 Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\programm\stueck_der_woche.py"""; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
-; Nach einem stillen Update (aus der App heraus) die neue Version starten – als der Benutzer, nicht als
+; Nach einem stillen Update (aus der App heraus) die neue Version starten, als der Benutzer und nicht als
 ; Administrator, und ohne neues Fenster: Das noch offene Fenster verbindet sich von selbst neu
 Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\programm\stueck_der_woche.py"" --kein-fenster"; WorkingDir: "{app}"; Flags: nowait skipifnotsilent runasoriginaluser
 
 [InstallDelete]
-; Bei einem Update den alten Programmordner vorher leeren – sonst blieben Dateien liegen,
+; Bei einem Update den alten Programmordner vorher leeren, sonst bleiben Dateien liegen,
 ; die es in der neuen Version nicht mehr gibt
 Type: filesandordirs; Name: "{app}\programm"
 

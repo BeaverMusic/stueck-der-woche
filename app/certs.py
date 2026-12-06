@@ -68,7 +68,7 @@ def _from_keychains(target: Path) -> str | None:
 def _windows(config_dir: Path) -> None:
     """Windows: zusätzlich zum Zertifikatspeicher von Windows der Mozilla-Liste
     (cacert.pem) vertrauen. Windows lädt fehlende Stammzertifikate nur für eigene
-    Programme nach – Python sieht sie dann nicht (z. B. bei accounts.spotify.com)."""
+    Programme nach, Python sieht sie nicht (z. B. bei accounts.spotify.com)."""
     path = config_dir / "cacert.pem"
     if not path.is_file():  # noch keine eigene geladen: die vom Installer mitgelieferte
         path = Path(__file__).resolve().parent.parent / "cacert.pem"

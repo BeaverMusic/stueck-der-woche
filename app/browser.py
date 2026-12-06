@@ -1,7 +1,7 @@
 """App-Fenster und PDF-Export.
 
 Fenster: ein installierter Chromium-Browser (Chrome, Chromium, Edge, Brave,
-Vivaldi) als eigenes Fenster ohne Adressleiste – sonst der Standardbrowser.
+Vivaldi) als eigenes Fenster ohne Adressleiste, sonst der Standardbrowser.
 
 PDF: der heruntergeladene unsichtbare Chromium (siehe chromium.py) oder,
 falls vorhanden, ein installierter Chromium-Browser.
@@ -53,7 +53,7 @@ WIN_APPS = [
 
 NO_PDF_ENGINE = (
     "Für den PDF-Export fehlt Chromium. Unter Einstellungen → Allgemein "
-    "„Chromium laden“ klicken – oder „Drucken …“ nutzen."
+    "„Chromium laden“ klicken oder „Drucken …“ nutzen."
 )
 
 
@@ -102,7 +102,7 @@ def find_browser() -> str | None:
 
 def open_app_window(url: str) -> subprocess.Popen | None:
     """Öffnet die App als eigenes Fenster ohne Adressleiste. ``url`` ist die Adresse der
-    Startdatei (file://…) – so steht der Zugangsschlüssel nicht in der Befehlszeile."""
+    Startdatei (file://…), damit der Zugangsschlüssel nicht in der Befehlszeile steht."""
     exe = find_browser()
     if not exe:
         return None

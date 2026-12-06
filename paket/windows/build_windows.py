@@ -53,7 +53,7 @@ def fetch_python() -> None:
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     if digest != PY_SHA256:
         archive.unlink()
-        sys.exit(f"Prüfsumme von {PY_FILE} stimmt nicht – Datei gelöscht, bitte erneut versuchen.")
+        sys.exit(f"Prüfsumme von {PY_FILE} stimmt nicht. Datei gelöscht, bitte noch einmal versuchen.")
     with tarfile.open(archive) as tf:
         tf.extractall(BUILD, filter="data")  # legt BUILD/python an
 
@@ -71,7 +71,7 @@ def copy_program() -> None:
 
 
 def fetch_cacert() -> None:
-    """Aktuelle Mozilla-Zertifikatsliste beilegen – für den ersten Start, bevor die App
+    """Aktuelle Mozilla-Zertifikatsliste beilegen, für den ersten Start, bevor die App
     sich selbst eine frische lädt (siehe app/certs.py)."""
     from app.certs import CACERT_URL
 
@@ -103,7 +103,7 @@ def find_iscc() -> str:
             exe = Path(base) / sub / "ISCC.exe"
             if exe.is_file():
                 return str(exe)
-    sys.exit("Inno Setup (ISCC.exe) nicht gefunden – bitte von https://jrsoftware.org installieren.")
+    sys.exit("Inno Setup (ISCC.exe) nicht gefunden. Download: https://jrsoftware.org")
 
 
 def main() -> None:

@@ -84,7 +84,7 @@ def outdated() -> bool:
 
 
 def cleanup_old(keep_exe: str) -> None:
-    """Ältere Versionen entfernen (nicht, während gerade ein PDF entsteht – siehe pdf_export)."""
+    """Ältere Versionen entfernen (nicht, während gerade ein PDF entsteht, siehe pdf_export)."""
     keep = Path(keep_exe).parent.parent
     for old in base_dir().iterdir():
         if old.is_dir() and old != keep:
@@ -168,7 +168,7 @@ _lock = __import__("threading").Lock()
 def download(show: bool = True, cleanup: bool = True) -> str:
     """Lädt die aktuelle Version (falls noch nicht vorhanden) und gibt den Pfad zurück."""
     if not _lock.acquire(blocking=False):
-        raise RuntimeError("Chromium wird bereits geladen – bitte warten.")
+        raise RuntimeError("Chromium wird schon geladen, bitte warten.")
     try:
         exe = _download_locked(show)
         if cleanup:
@@ -192,10 +192,10 @@ def _download_locked(show: bool) -> str:
         raise RuntimeError(f"Kein Download für {plat} gefunden.")
     # Nur Googles offiziellen Download-Speicher akzeptieren
     if not str(entry.get("url", "")).startswith("https://storage.googleapis.com/chrome-for-testing-public/"):
-        raise RuntimeError("Unerwartete Download-Adresse – Abbruch.")
+        raise RuntimeError("Unerwartete Download-Adresse, abgebrochen.")
 
     if not re.fullmatch(r"\d+(\.\d+){1,4}", str(version)):
-        raise RuntimeError("Unerwartete Versionsangabe – Abbruch.")
+        raise RuntimeError("Unerwartete Versionsangabe, abgebrochen.")
     dest = base_dir() / version
     exe = dest / f"{EXE_NAME}-{plat}" / EXE_FILE
     base_dir().mkdir(parents=True, exist_ok=True)

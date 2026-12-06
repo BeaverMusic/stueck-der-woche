@@ -118,7 +118,7 @@ class Handler(BaseHTTPRequestHandler):
         return zugang.check(self.headers.get("X-App-Key", ""))
 
     def _denied(self) -> None:
-        self._json({"error": "Dieses Fenster ist nicht mit der App verbunden – bitte „Stück der Woche“ "
+        self._json({"error": "Dieses Fenster ist nicht mit der App verbunden. Bitte „Stück der Woche“ "
                              "über das App-Symbol öffnen.", "code": "zugang"}, 401)
 
     def _base_url(self) -> str:
@@ -366,12 +366,12 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"path": picker.pick_file("Programm „claude“ wählen", start)})
                 except picker.PickerError as exc:
                     return self._error(str(exc))
-            return self._error("Diese Funktion ist unbekannt – bitte die App schließen und neu starten.", 404)
+            return self._error("Diese Funktion ist unbekannt. Bitte die App schließen und neu starten.", 404)
         except (ValueError, RuntimeError) as exc:
             storage.log("App", f"{self.command} {self.path}: {exc}")
             self._error(str(exc), 400)
         except FileNotFoundError:
-            self._error("Dieses Blatt gibt es nicht mehr – bitte die Liste links neu laden.", 404)
+            self._error("Dieses Blatt gibt es nicht mehr. Bitte die Liste links neu laden.", 404)
         except PermissionError as exc:
             storage.log("App", f"{self.command} {self.path}: {exc}")
             self._error(f"Keine Schreibrechte: {exc.filename or exc}. Bitte den Ordner in den Einstellungen prüfen.", 400)

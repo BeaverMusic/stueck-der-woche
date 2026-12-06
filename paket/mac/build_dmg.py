@@ -35,7 +35,7 @@ VOLUME = "Stück der Woche"
 sys.path.insert(0, str(ROOT))
 from app import VERSION  # noqa: E402
 
-GUIDE = f"""Stück der Woche {VERSION} – Installation
+GUIDE = f"""Stück der Woche {VERSION}: Installation
 ==========================================
 
 1. Doppelklick auf „Stück der Woche“.
@@ -45,15 +45,14 @@ GUIDE = f"""Stück der Woche {VERSION} – Installation
 2. Meldet macOS beim ersten Öffnen, die App könne nicht überprüft werden:
    „Fertig“ klicken, dann Systemeinstellungen → Datenschutz & Sicherheit,
    ganz nach unten scrollen und bei „Stück der Woche“ auf „Dennoch öffnen“
-   klicken. Das ist nur einmal nötig. (Grund: Die App ist nicht bei Apple
-   registriert – das kostet Entwickler:innen eine Jahresgebühr.)
+   klicken. Das ist nur einmal nötig.
 
 3. Fehlt Python, bietet die App an, es zu installieren (kostenlos, von
    python.org; macOS fragt dafür nach deinem Passwort).
 
 Danach startet die App über Spotlight: Cmd+Leertaste, „Stück“ tippen, Enter.
 
-Update: Neues Abbild öffnen und wieder Schritt 1 – Blätter, Einstellungen und
+Update: Neues Abbild öffnen und wieder Schritt 1. Blätter, Einstellungen und
 Schlüssel bleiben erhalten.
 """
 
@@ -279,7 +278,7 @@ def write_iso(src: Path, out: Path, volume: str) -> None:
         d.size = extent_size(dir_records(d, 0))  # Länge hängt nicht von den Positionen ab
         d.lba = cur
         cur += d.size // SECTOR
-    ce_lba = cur  # hinter den Ordnern – manche Leseprogramme lesen streng der Reihe nach
+    ce_lba = cur  # hinter den Ordnern, manche Leseprogramme lesen streng der Reihe nach
     cur += 1
     files = []
 
