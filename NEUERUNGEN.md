@@ -1,5 +1,9 @@
 # Neuerungen
 
+## 0.7.2
+Verbessert
+- Die Form des Porträts wählst du jetzt mit Knöpfen, jeder mit einer kleinen Vorschau der Form. Im Editor ist die Form markiert, die für alle Blätter gilt („Standard“).
+
 ## 0.7.1
 Neu
 - Form des Porträts wählbar: oben rund (wie bisher), rechteckig, mit abgerundeten Ecken oder als Kreis. Die Form für alle Blätter steht unter Einstellungen → Blatt & Schrift, im Editor lässt sie sich beim Bild für ein einzelnes Blatt ändern.

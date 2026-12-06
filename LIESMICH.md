@@ -3,7 +3,7 @@
 Erstellt Übersichtsblätter (DIN A5) für den Musikunterricht: Titel, Angaben,
 Porträt, Infotext sowie Codes für YouTube, Spotify und Apple Music.
 
-Stand: **Version 0.7.1**. Enthalten sind Editor mit Live-Vorschau, PDF-Export,
+Stand: **Version 0.7.2**. Enthalten sind Editor mit Live-Vorschau, PDF-Export,
 Angaben und Porträts aus Wikipedia, Wikidata und Commons, Aufnahmen von YouTube,
 Spotify und Apple Music, Infotext-Vorschläge per KI (Claude-Abo, Claude-API oder
 andere, auch kostenlose Dienste), Schriften und Gestaltung sowie Installation,
@@ -29,7 +29,7 @@ Für den PDF-Export nutzt sie einen unsichtbaren Chromium:
 
 ### macOS mit dem Installationsabbild
 
-1. **„Stueck-der-Woche-0.7.1.dmg“** von der Releases-Seite
+1. **„Stueck-der-Woche-0.7.2.dmg“** von der Releases-Seite
    (github.com/BeaverMusic/stueck-der-woche) doppelklicken. Im Fenster liegen
    die App, eine Verknüpfung zu „Programme“ und eine kurze Anleitung.
 2. **„Stück der Woche“ doppelklicken.** Die App bietet an, sich selbst nach
@@ -232,9 +232,10 @@ Installation im entpackten Ordner mit `./start.sh --browser`.
 - **Bild:** Bild wählen, Ausschnitt mit den Reglern einstellen und die
   Bildquelle eintragen. Füllt das Bild den Rahmen in einer Richtung genau aus,
   lässt es sich dorthin erst nach dem Vergrößern verschieben. **↺
-  Zurücksetzen** stellt Ausschnitt und Vergrößerung zurück. Bei **Form** wählst
-  du für dieses Blatt, wie das Porträt aussieht: oben rund, rechteckig, mit
-  abgerundeten Ecken oder als Kreis.
+  Zurücksetzen** stellt Ausschnitt und Vergrößerung zurück. Unter **Form des
+  Porträts** wählst du per Knopf, wie das Porträt auf diesem Blatt aussieht:
+  oben rund, rechteckig, mit abgerundeten Ecken oder als Kreis. „(Standard)“
+  steht bei der Form, die für alle Blätter eingestellt ist.
 - **Links:** Link einfügen, der Code entsteht automatisch. Den Spotify-Code
   holt die App bei Spotify. Klappt das nicht, macht sie stattdessen einen
   QR-Code zum selben Ziel und sagt das dazu.
