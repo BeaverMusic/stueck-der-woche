@@ -3,11 +3,11 @@
 Erstellt Übersichtsblätter (DIN A5) für den Musikunterricht: Titel, Angaben,
 Porträt, Infotext sowie Codes für YouTube, Spotify und Apple Music.
 
-Stand: **Version 0.6.9** – alle Etappen fertig: Editor, Live-Vorschau, Speichern,
+Stand: **Version 0.7** – Editor, Live-Vorschau, Speichern,
 PDF-Export, Angaben und Porträts aus Wikipedia/Wikidata/Commons, Aufnahmen von
 YouTube, Spotify und Apple Music, Infotext-Vorschläge per KI (Claude-Abo,
 Claude-API oder andere – auch kostenlose – Dienste), Schriften und Gestaltung
-sowie Installation, Update und Deinstallation für macOS und CachyOS/Arch.
+sowie Installation, Update und Deinstallation für macOS, Windows und Arch Linux.
 
 ---
 
@@ -30,7 +30,7 @@ Für den automatischen PDF-Export nutzt sie einen unsichtbaren Chromium:
 
 ### macOS – mit dem Installationsabbild (ohne Terminal)
 
-1. **„Stueck-der-Woche-0.6.9.dmg“** (unter github.com/BeaverMusic/stueck-der-woche → Releases) doppelklicken. Es öffnet sich ein Fenster mit
+1. **„Stueck-der-Woche-0.7.dmg“** (unter github.com/BeaverMusic/stueck-der-woche → Releases) doppelklicken. Es öffnet sich ein Fenster mit
    der App, einer Verknüpfung „Programme“ und einer kurzen Anleitung.
 2. **„Stück der Woche“ doppelklicken.** Die App bietet an, sich selbst in den
    Ordner „Programme“ zu kopieren, und startet danach von dort.
@@ -71,7 +71,23 @@ Programm steckt vollständig in der App. Der entpackte Ordner wird nicht mehr
 gebraucht und kann gelöscht werden. Eine ältere Version unter
 Benutzerordner → Programme wird dabei automatisch entfernt.
 
-### CachyOS / Arch Linux – Variante A: install.sh (für deinen Benutzer)
+### Windows 10 und 11 – mit dem Installationsprogramm
+
+1. **„Stueck-der-Woche-…-Setup.exe“** (unter github.com/BeaverMusic/stueck-der-woche → Releases)
+   herunterladen und doppelklicken.
+2. **Meldet Windows „Der Computer wurde durch Windows geschützt“:** auf **„Weitere Informationen“**, dann auf
+   **„Trotzdem ausführen“** klicken. Grund: Das Programm ist nicht digital signiert.
+3. Wählen, ob die App **nur für dich** (empfohlen, ohne Administratorrechte)
+   oder **für alle Benutzer** des Rechners installiert wird. Nur für dich kann
+   sich die App später ohne Rückfrage selbst aktualisieren.
+4. Speicherort und Startmenü-Ordner übernehmen, bei Bedarf das Häkchen
+   „Desktop-Verknüpfung erstellen“ setzen, **Installieren**.
+
+Python und alles Nötige sind im Installationsprogramm enthalten – es muss
+nichts zusätzlich installiert werden. Das App-Fenster öffnet sich in Edge
+(ist bei Windows per Default dabei) oder dem eingestellten Standardbrowser.
+
+### Arch Linux – Variante A: install.sh (für deinen Benutzer)
 
 1. ZIP entpacken, im Terminal in den Ordner `stueck-der-woche` wechseln.
 2. `bash install.sh` ausführen. Fehlt Python, wird es per
@@ -81,7 +97,7 @@ Das Programm wird nach `~/.local/share/stueck-der-woche/programm` kopiert,
 „Stück der Woche“ erscheint im Anwendungsmenü, und im Terminal startet die
 App mit `stueck-der-woche`. Der entpackte Ordner kann danach gelöscht werden.
 
-### CachyOS / Arch Linux – Variante B: als pacman-Paket
+### Arch Linux – Variante B: als pacman-Paket
 
 Wer Programme lieber über pacman verwaltet:
 
@@ -109,10 +125,14 @@ veröffentlichten Prüfsumme und startet die App neu. Von Hand suchen:
 Einstellungen → Hilfe & Fehler → „Jetzt nach Updates suchen“ (dort lässt sich
 die automatische Suche auch abschalten). Dabei fragt die App nur bei GitHub
 nach der neuesten Version; sonst wird nichts übertragen.
+Unter Windows lädt die App dafür das neue Installationsprogramm und führt es
+aus; das Fenster bleibt offen und verbindet sich danach mit der neuen Version.
+Ist die App „für alle Benutzer“ installiert, fragt Windows dabei nach
+Administratorrechten.
 
 Ohne die Update-Funktion geht es wie bisher:
 
-Mac: neues `.dmg` öffnen und die App doppelklicken (siehe oben). Sonst: neue
+Mac: neues `.dmg` öffnen und die App doppelklicken (siehe oben). Windows: neue `Setup.exe` ausführen. Sonst: neue
 Version herunterladen, entpacken und darin wieder `bash install.sh` ausführen (bzw. bei Variante B `makepkg -si` im neuen Ordner). Eine laufende
 App wird dabei automatisch beendet. **Blätter, PDFs, Einstellungen und
 API-Schlüssel bleiben erhalten** – sie liegen getrennt vom Programm. Welche
@@ -125,6 +145,10 @@ bash ~/.local/share/stueck-der-woche/programm/deinstallieren.sh          # Linux
 bash /Applications/Stück\ der\ Woche.app/Contents/Resources/programm/deinstallieren.sh   # macOS
 ```
 
+**Windows:** Einstellungen → Apps → „Stück der Woche“ → Deinstallieren.
+Einstellungen und Schlüssel bleiben dabei in `%APPDATA%\StueckDerWoche`
+liegen – diesen Ordner bei Bedarf selbst löschen.
+
 (Auf dem Mac geht auch einfach: App aus „Programme“ in den Papierkorb ziehen.) Das Skript fragt, ob
 auch Einstellungen, Schlüssel, Zwischenspeicher und der Chromium entfernt
 werden sollen. **Deine Blätter und PDFs werden nie gelöscht** – den Ordner
@@ -135,8 +159,11 @@ werden sollen. **Deine Blätter und PDFs werden nie gelöscht** – den Ordner
 - **macOS:** Cmd+Leertaste, „Stück der Woche“ tippen, Enter – oder im
   Finder unter „Programme“ doppelklicken. Am bequemsten:
   einmal ins Dock ziehen. Es öffnet sich kein Terminal-Fenster.
-- **CachyOS:** Im Anwendungsmenü „Stück der Woche“ wählen oder im Terminal
+- **Arch Linux:** Im Anwendungsmenü „Stück der Woche“ wählen oder im Terminal
   `stueck-der-woche` eingeben.
+- **Windows:** Im Startmenü „Stück der Woche“ wählen (oder über die
+  Desktop-Verknüpfung, falls bei der Installation angelegt). Es öffnet sich
+  kein Konsolenfenster.
 
 Wird das Fenster (bzw. der Browser-Tab) geschlossen, beendet sich die App nach
 wenigen Sekunden von selbst; bleibt sie 30 Minuten ohne Lebenszeichen, ebenfalls.

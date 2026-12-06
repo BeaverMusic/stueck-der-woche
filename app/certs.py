@@ -20,6 +20,7 @@ KEYCHAINS = [
     "/Library/Keychains/System.keychain",  # z. B. vom Schulnetz installierte Zertifikate
 ]
 REFRESH_DAYS = 30
+CACERT_URL = "https://curl.se/ca/cacert.pem"
 
 
 def _python_has_certs() -> bool:
@@ -64,8 +65,55 @@ def _from_keychains(target: Path) -> str | None:
     return str(target)
 
 
+def _windows(config_dir: Path) -> None:
+    """Windows: zusätzlich zum Zertifikatspeicher von Windows der Mozilla-Liste
+    (cacert.pem) vertrauen. Windows lädt fehlende Stammzertifikate nur für eigene
+    Programme nach – Python sieht sie dann nicht (z. B. bei accounts.spotify.com)."""
+    path = config_dir / "cacert.pem"
+    if not path.is_file():  # noch keine eigene geladen: die vom Installer mitgelieferte
+        path = Path(__file__).resolve().parent.parent / "cacert.pem"
+    if not path.is_file():
+        return
+
+    def context(purpose=ssl.Purpose.SERVER_AUTH, *, cafile=None, capath=None, cadata=None):
+        ctx = ssl.create_default_context(purpose, cafile=cafile, capath=capath, cadata=cadata)
+        if not (cafile or capath or cadata):
+            ctx.load_verify_locations(cafile=str(path))
+        return ctx
+
+    ssl._create_default_https_context = context
+    try:  # urllib merkt sich seine Einstellungen nach der ersten Verbindung
+        import urllib.request
+        urllib.request._opener = None
+    except Exception:
+        pass
+
+
+def refresh_windows(config_dir: Path) -> bool:
+    """Windows: Lädt die Mozilla-Liste neu, wenn sie fehlt oder älter als REFRESH_DAYS
+    Tage ist. Gibt True zurück, wenn eine neue Liste geladen wurde."""
+    if sys.platform != "win32":
+        return False
+    target = config_dir / "cacert.pem"
+    if target.is_file() and time.time() - target.stat().st_mtime < REFRESH_DAYS * 86400:
+        return False  # noch frisch genug
+    import urllib.request
+    with urllib.request.urlopen(CACERT_URL, timeout=30) as resp:
+        data = resp.read(2_000_000)
+    if data.count(b"BEGIN CERTIFICATE") < 100:
+        raise RuntimeError("Die heruntergeladene Zertifikatsliste sieht nicht richtig aus.")
+    tmp = target.with_suffix(".tmp")
+    tmp.write_bytes(data)
+    tmp.replace(target)
+    _windows(config_dir)  # neue Liste sofort benutzen
+    return True
+
+
 def install(config_dir: Path) -> None:
     """Sorgt dafür, dass Python Zertifikate findet (nur nötig, wenn keine da sind)."""
+    if sys.platform == "win32" and not os.environ.get("SSL_CERT_FILE"):
+        _windows(config_dir)
+        return
     if sys.platform != "darwin" or os.environ.get("SSL_CERT_FILE") or _python_has_certs():
         return
     path = _from_certifi()

@@ -14,13 +14,15 @@ Unter **[Releases](../../releases/latest)**:
   Systemeinstellungen → Datenschutz & Sicherheit „Dennoch öffnen“ wählen.
 - **Linux (z. B. CachyOS/Arch):** `stueck-der-woche-<Version>.zip` entpacken und im
   Ordner `bash install.sh` ausführen.
+- **Windows 10/11:** `Stueck-der-Woche-<Version>-Setup.exe` ausführen. Meldet Windows
+  „Der Computer wurde durch Windows geschützt“: „Weitere Informationen“ → „Trotzdem ausführen“.
 
 Installierte Apps melden neue Versionen selbst und spielen sie auf Wunsch ein.
 
 ## Gut zu wissen
 
 - Läuft lokal auf dem eigenen Rechner; braucht nur Python 3 (wird auf dem Mac bei
-  Bedarf automatisch installiert).
+  Bedarf automatisch installiert, unter Windows ist es im Installationsprogramm enthalten.)
 - API-Schlüssel (YouTube, Spotify, KI) werden nur lokal gespeichert, nie im Code.
 - Die App beantwortet nur Anfragen ihres eigenen Fensters; Schriften liegen bei
   (keine Abfrage bei Google Fonts).

@@ -9,6 +9,7 @@ Mit  --browser  öffnet sie sich stattdessen als Tab im Standardbrowser.
 
 import hmac
 import json
+import os
 import plistlib
 import secrets
 import signal
@@ -20,7 +21,18 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
-from app import VERSION, browser, server, storage, zugang
+# pythonw.exe (Windows, ohne Konsole): Fehlermeldungen gingen sonst spurlos verloren – auch
+# ein Absturz schon beim Import. Darum hier, vor „from app import“, und mit eigenem Pfad
+# (derselbe Ordner wie storage.config_dir(), das hier vielleicht noch nicht ladbar ist).
+if sys.stdout is None:
+    try:
+        _log = Path(os.environ.get("APPDATA") or Path.home()) / "StueckDerWoche" / "ausgabe.txt"
+        _log.parent.mkdir(parents=True, exist_ok=True)
+        sys.stdout = sys.stderr = open(_log, "a", encoding="utf-8", buffering=1)
+    except OSError:
+        pass
+
+from app import VERSION, browser, server, storage, update, zugang
 
 PORT = 47110  # fester Port, damit Einstellungen im Fenster erhalten bleiben
 IDLE_LIMIT = 30 * 60  # so lange ohne Lebenszeichen, dann beendet sich die App
@@ -38,8 +50,10 @@ def keep_running_without_terminal() -> None:
         if path.exists() and path.stat().st_size > 1_000_000:
             path.unlink()
         out = open(path, "a", encoding="utf-8", buffering=1)
-        sys.stdout.flush()
-        sys.stderr.flush()
+        if sys.stdout:  # mit pythonw.exe (Windows, ohne Konsole) gibt es keine Ausgabe
+            sys.stdout.flush()
+        if sys.stderr:
+            sys.stderr.flush()
         sys.stdout = sys.stderr = out
     except Exception:
         pass
@@ -283,11 +297,13 @@ def main() -> None:
     except KeyboardInterrupt:
         pass
     finally:
-        if proc and proc.poll() is None:
+        # Windows-Update: Das Fenster bleibt offen und verbindet sich mit der neuen Version
+        if proc and proc.poll() is None and not update.setup_ready():
             proc.terminate()
         zugang.deactivate()
         httpd.shutdown()
         httpd.server_close()
+        update.start_setup()  # erst ganz zuletzt, wenn der Server zu ist
 
 
 if __name__ == "__main__":

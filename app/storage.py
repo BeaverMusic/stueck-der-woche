@@ -64,6 +64,9 @@ def config_dir() -> Path:
         return Path(override)
     if sys.platform == "darwin":
         return Path.home() / "Library" / "Application Support" / "StueckDerWoche"
+    if sys.platform == "win32":
+        base = os.environ.get("APPDATA") or str(Path.home() / "AppData" / "Roaming")
+        return Path(base) / "StueckDerWoche"
     base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
     return Path(base) / "stueck-der-woche"
 
@@ -601,5 +604,7 @@ def open_folder(path: Path) -> None:
         raise ValueError("Ordner nicht gefunden")
     if sys.platform == "darwin":
         subprocess.Popen(["open", str(path)])
+    elif sys.platform == "win32":
+        os.startfile(str(path))
     else:
         subprocess.Popen(["xdg-open", str(path)])

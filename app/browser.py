@@ -10,14 +10,22 @@ falls vorhanden, ein installierter Chromium-Browser.
 from __future__ import annotations
 
 import base64
-import fcntl
+try:
+    import fcntl
+except ImportError:
+    fcntl = None  # Windows hat kein fcntl
+try:
+    import msvcrt
+except ImportError:
+    msvcrt = None  # nur Windows hat msvcrt
 import json
 import os
-import select
+import queue
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -34,6 +42,13 @@ LINUX_CMDS = [
     "google-chrome-stable", "google-chrome", "chromium", "chromium-browser",
     "brave", "brave-browser", "microsoft-edge-stable", "microsoft-edge",
     "vivaldi-stable", "vivaldi",
+]
+WIN_APPS = [
+    r"Google\Chrome\Application\chrome.exe",
+    r"Microsoft\Edge\Application\msedge.exe",
+    r"BraveSoftware\Brave-Browser\Application\brave.exe",
+    r"Chromium\Application\chrome.exe",
+    r"Vivaldi\Application\vivaldi.exe",
 ]
 
 NO_PDF_ENGINE = (
@@ -60,6 +75,17 @@ def find_browser() -> str | None:
     custom = _custom()
     if custom and chromium.EXE_NAME not in Path(custom).name:
         return custom
+    if sys.platform == "win32":
+        names = ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA")
+        for name in names:
+            base = os.environ.get(name)
+            if not base:
+                continue
+            for app in WIN_APPS:
+                p = Path(base) / app
+                if p.is_file():
+                    return str(p)
+        return None
     if sys.platform == "darwin":
         for base in ("/Applications", str(Path.home() / "Applications")):
             for app in MAC_APPS:
@@ -129,14 +155,39 @@ class _Pipe:
             args.insert(1, "--headless=new")  # normaler Browser: unsichtbar starten
         if hasattr(os, "geteuid") and os.geteuid() == 0:
             args.insert(1, "--no-sandbox")  # Chrome verweigert sonst den Start als root
+        if sys.platform == "win32":
+            h_read = msvcrt.get_osfhandle(to_child_r)
+            h_write = msvcrt.get_osfhandle(from_child_w)
+            for h in (h_read, h_write):
+                os.set_handle_inheritable(h, True)
+            args.insert(1, f"--remote-debugging-io-pipes={h_read},{h_write}")
+            si = subprocess.STARTUPINFO()
+            si.lpAttributeList = {"handle_list": [h_read, h_write]}
+            extra = {"startupinfo": si, "close_fds": True, "creationflags": subprocess.CREATE_NO_WINDOW}
+        else:
+            extra = {"preexec_fn": setup_fds, "pass_fds": (3, 4)}
         self.proc = subprocess.Popen(
-            args, preexec_fn=setup_fds, pass_fds=(3, 4),
+            args, **extra,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
         os.close(to_child_r)
         os.close(from_child_w)
         self._buf = b""
         self._id = 0
+        self._q = queue.Queue()
+        threading.Thread(target=self._reader, daemon=True).start()
+
+    def _reader(self) -> None:
+        """Liest im Hintergrund alles, was der Browser schickt, in die Warteschlange."""
+        while True:
+            try:
+                chunk = os.read(self._r, 1 << 16)
+            except OSError:
+                chunk = b""
+            self._q.put(chunk)
+            if not chunk:      # leer = Browser beendet
+                break
+        os.close(self._r)
 
     def call(self, method: str, params: dict | None = None, session: str | None = None,
              timeout: float = 30) -> dict:
@@ -157,23 +208,23 @@ class _Pipe:
             left = deadline - time.time()
             if left <= 0:
                 raise RuntimeError("Der PDF-Export hat zu lange gedauert.")
-            ready, _, _ = select.select([self._r], [], [], left)
-            if ready:
-                chunk = os.read(self._r, 1 << 16)
-                if not chunk:
-                    raise RuntimeError("Der Browser wurde unerwartet beendet.")
-                self._buf += chunk
+            try:
+                chunk = self._q.get(timeout=left)
+            except queue.Empty:  # Timeout
+                raise RuntimeError("Der PDF-Export hat zu lange gedauert.") from None
+            if not chunk:
+                raise RuntimeError("Der Browser wurde unerwartet beendet.")
+            self._buf += chunk
 
     def close(self) -> None:
         try:
             self.call("Browser.close", timeout=5)
         except Exception:
             pass
-        for fd in (self._r, self._w):
-            try:
-                os.close(fd)
-            except OSError:
-                pass
+        try:
+            os.close(self._w)
+        except OSError:
+            pass
         try:
             self.proc.wait(timeout=5)
         except subprocess.TimeoutExpired:
@@ -187,7 +238,7 @@ def print_pdf(url: str, target: Path, width_mm: float, height_mm: float,
     exe = find_pdf_engine()
     if not exe:
         raise RuntimeError(NO_PDF_ENGINE)
-    with tempfile.TemporaryDirectory(prefix="stueck-pdf-") as profile:
+    with tempfile.TemporaryDirectory(prefix="stueck-pdf-", ignore_cleanup_errors=True) as profile:
         pipe = _Pipe(exe, profile)
         try:
             target_id = pipe.call("Target.createTarget", {"url": "about:blank"})["targetId"]

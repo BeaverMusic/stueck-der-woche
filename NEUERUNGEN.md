@@ -1,5 +1,16 @@
 # Neuerungen
 
+## 0.7
+Neu
+- Windows 10/11 wird ab Version 0.7 unterstützt
+- Windows 10/11 Installationsprogramm: Python ist enthalten, Startmenü, Desktop-Verknüpfung auf Wunsch, Update aus der App heraus.
+- Knopf „Auswählen …“ für den Pfad zu Claude in den Einstellungen (Issue #1).
+
+Verbessert und behoben
+- Umlaute in Texten, die Claude vorschlägt, werden unter Windows richtig dargestellt.
+- Zwei gleichzeitig gestartete Apps können sich nicht mehr in die Quere kommen; vorher konnten unter Windows beide Fenster „nicht verbunden“ melden.
+- Fehler beim Start werden unter Windows protokolliert (Einstellungen → Hilfe & Fehler bzw. ausgabe.txt).
+
 ## 0.6.9
 Sicherheit
 - Zugriffsschutz: Die App beantwortet nur noch Anfragen des Fensters, das sie selbst geöffnet hat. Andere Programme und andere Benutzer desselben Rechners kommen nicht mehr an Blätter, Einstellungen und API-Schlüssel. Du musst dafür nichts eingeben. Wer die Adresse der App von Hand im Browser öffnet, sieht einen Hinweis und startet die App einfach über ihr Symbol.

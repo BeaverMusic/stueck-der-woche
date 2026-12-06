@@ -11,6 +11,7 @@ import base64
 import json
 import mimetypes
 import re
+import socket
 import sys
 import threading
 import time
@@ -20,7 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import VERSION, ai, browser, chromium, codes, media, pdf_export, picker, storage, update, wiki, zugang
+from . import VERSION, ai, browser, certs, chromium, codes, media, pdf_export, picker, storage, update, wiki, zugang
 
 # Lebenszeichen der geöffneten Oberfläche (zum automatischen Beenden)
 activity = {"last": time.time(), "bye": None, "seen": False, "quit": False, "own_window": False}
@@ -262,7 +263,10 @@ class Handler(BaseHTTPRequestHandler):
                     storage.log("Update", str(exc))
                     return self._error(str(exc))
                 own = bool(activity.get("own_window"))
-                threading.Timer(0.8, update.restart, args=(own,)).start()
+                def finish() -> None:
+                    if update.restart(own):
+                        activity["quit"] = True  # Windows: Setup ersetzt jetzt die laufende App
+                threading.Timer(0.8, finish).start()
                 return self._json({**result, "own_window": own})
             if path == "/api/open-shortcuts":
                 if sys.platform != "darwin":
@@ -355,6 +359,13 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"path": picker.pick_folder(title, start)})
                 except picker.PickerError as exc:
                     return self._error(str(exc))
+            if path == "/api/pick-file":
+                start = (str(body.get("start") or "").strip() or ai.find_claude()
+                         or str(Path.home() / ".local" / "bin"))
+                try:
+                    return self._json({"path": picker.pick_file("Programm „claude“ wählen", start)})
+                except picker.PickerError as exc:
+                    return self._error(str(exc))
             return self._error("Diese Funktion ist unbekannt – bitte die App schließen und neu starten.", 404)
         except (ValueError, RuntimeError) as exc:
             storage.log("App", f"{self.command} {self.path}: {exc}")
@@ -371,8 +382,18 @@ class Handler(BaseHTTPRequestHandler):
                         "Fehlerprotokoll (Einstellungen → Hilfe & Fehler).", 500)
 
 
+class _Server(ThreadingHTTPServer):
+    """Unter Windows den Port exklusiv reservieren, damit kein anderes Programm ihn belegen kann."""
+    if sys.platform == "win32":
+        allow_reuse_address = False
+
+        def server_bind(self) -> None:
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            super().server_bind()
+
+
 def start(port: int = 0) -> ThreadingHTTPServer:
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    httpd = _Server(("127.0.0.1", port), Handler)
     httpd.daemon_threads = True
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd
@@ -397,3 +418,8 @@ def housekeeping() -> None:
                 storage.log("Chromium", f"aktualisiert: {before} → {after}")
     except Exception as exc:
         storage.log("Chromium", f"Aktualisierung nicht möglich: {exc}")
+    try:
+        if certs.refresh_windows(storage.config_dir()):
+            storage.log("Zertifikate", "Mozilla-Liste aktualisiert")
+    except Exception as exc:
+        storage.log("Zertifikate", f"Aktualisierung nicht möglich: {exc}")

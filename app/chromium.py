@@ -27,6 +27,7 @@ INDEX_URL = (
     "last-known-good-versions-with-downloads.json"
 )
 EXE_NAME = "chrome-headless-shell"
+EXE_FILE = "chrome-headless-shell.exe" if sys.platform == "win32" else EXE_NAME
 REFRESH_DAYS = 60  # so oft wird nach einer neueren Version geschaut
 
 
@@ -40,6 +41,8 @@ def platform_name() -> str:
         return "mac-arm64" if machine in ("arm64", "aarch64") else "mac-x64"
     if sys.platform.startswith("linux") and machine in ("x86_64", "amd64"):
         return "linux64"
+    if sys.platform == "win32" and machine in ("x86_64", "amd64"):
+        return "win64"
     raise RuntimeError(
         f"Für dieses System ({sys.platform}, {machine}) gibt es keinen fertigen Download."
     )
@@ -53,7 +56,7 @@ def installed() -> str | None:
     def version(exe: Path) -> list:
         return [int(x) for x in exe.parent.parent.name.split(".") if x.isdigit()]
 
-    for exe in sorted(base.glob(f"*/{EXE_NAME}-*/{EXE_NAME}"), key=version, reverse=True):
+    for exe in sorted(base.glob(f"*/{EXE_NAME}-*/{EXE_FILE}"), key=version, reverse=True):
         if os.access(exe, os.X_OK):
             return str(exe)
     return None
@@ -194,7 +197,7 @@ def _download_locked(show: bool) -> str:
     if not re.fullmatch(r"\d+(\.\d+){1,4}", str(version)):
         raise RuntimeError("Unerwartete Versionsangabe – Abbruch.")
     dest = base_dir() / version
-    exe = dest / f"{EXE_NAME}-{plat}" / EXE_NAME
+    exe = dest / f"{EXE_NAME}-{plat}" / EXE_FILE
     base_dir().mkdir(parents=True, exist_ok=True)
     _stamp().write_text(time.strftime("%Y-%m-%d %H:%M:%S") + "\n", "utf-8")  # geprüft am …
     if exe.is_file():

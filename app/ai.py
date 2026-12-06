@@ -30,6 +30,9 @@ from . import storage
 
 USER_AGENT = "StueckDerWoche/1.0 (Unterrichtsmaterial; lokale Desktop-App)"
 
+# Windows: Konsolenprogrramme (claude.exe) ohne Konsolenfenster ausführen.
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
 # Voreinstellungen für OpenAI-kompatible Dienste. Modellnamen ändern sich –
 # mit „Modelle laden“ holt die App die aktuelle Liste des Dienstes.
 PRESETS = {
@@ -143,8 +146,11 @@ def find_claude() -> str | None:
     if found:
         return found
     home = Path.home()
-    for p in [home / ".local/bin/claude", home / ".claude/local/claude", Path("/opt/homebrew/bin/claude"),
-              Path("/usr/local/bin/claude"), Path("/usr/bin/claude"), home / ".npm-global/bin/claude"]:
+    candidates = [home / ".local/bin/claude", home / ".claude/local/claude", Path("/opt/homebrew/bin/claude"),
+                  Path("/usr/local/bin/claude"), Path("/usr/bin/claude"), home / ".npm-global/bin/claude"]
+    if sys.platform == "win32":
+        candidates = [home / ".local" / "bin" / "claude.exe"]
+    for p in candidates:
         if p.is_file():
             return str(p)
     return None
@@ -159,7 +165,7 @@ _cancelled: set = set()
 def _run(cmd: list, prompt: str, timeout: int, **kwargs) -> subprocess.CompletedProcess:
     """Wie subprocess.run, aber abbrechbar (siehe cancel)."""
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                            text=True, **kwargs)
+                            encoding="utf-8", errors="replace", creationflags=NO_WINDOW, **kwargs)
     with _running_lock:
         _running.add(proc)
     try:
@@ -208,7 +214,7 @@ def _claude_flags(exe: str) -> list:
         key = (exe, 0)
     if key not in _help_cache:
         try:
-            out = subprocess.run([exe, "--help"], capture_output=True, text=True, timeout=20).stdout
+            out = subprocess.run([exe, "--help"], capture_output=True, encoding="utf-8", errors="replace", timeout=20, creationflags=NO_WINDOW).stdout
         except Exception:
             out = ""
         _help_cache.clear()
@@ -433,7 +439,7 @@ def apple_shortcut_exists(name: str) -> bool | None:
     if not exe:
         return None
     try:
-        out = subprocess.run([exe, "list"], capture_output=True, text=True, timeout=20).stdout
+        out = subprocess.run([exe, "list"], capture_output=True, encoding="utf-8", errors="replace", timeout=20, creationflags=NO_WINDOW).stdout
     except Exception:
         return None
     import unicodedata
