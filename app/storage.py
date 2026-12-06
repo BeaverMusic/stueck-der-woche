@@ -34,7 +34,7 @@ _documents_cache: list = []
 
 
 def _documents_dir() -> Path:
-    """Dokumente-Ordner des Benutzers – einmal ermitteln genügt (unter Linux wird dafür
+    """Dokumente-Ordner des Benutzers, wird nur einmal ermittelt (unter Linux wird dafür
     ein Hilfsprogramm gefragt)."""
     if not _documents_cache:
         _documents_cache.append(_find_documents_dir())
@@ -105,6 +105,7 @@ DEFAULT_SETTINGS = {
     "size_title": "",  # Punkt
     "size_fields": "",
     "size_info": "",
+    "portrait_shape": "",  # leer = oben rund
 }
 
 # Erlaubte Schriften (müssen zu FONTS in web/sheet.js passen)
@@ -113,6 +114,7 @@ HEAD_FONTS = {"DM Serif Display", "Playfair Display", "Merriweather", "Lora", "S
 BODY_FONTS = {"DM Sans", "Source Sans 3", "Open Sans", "Lato", "Nunito", "Atkinson Hyperlegible", "Andika",
               "Merriweather", "Lora", "Helvetica"}
 SIZE_LIMITS = {"size_title": (16, 40), "size_fields": (7, 13), "size_info": (7, 13)}
+PORTRAIT_SHAPES = {"bogen", "eckig", "ecken", "kreis"}  # wie PORTRAIT_SHAPES in web/sheet.js
 
 
 BASE_KINDS = ("klassik", "pop", "jazz", "sonstiges")
@@ -194,7 +196,7 @@ def kind_label(kind: str) -> str:
 
 
 def _clean_setting(key: str, value: str) -> str:
-    """Prüft Gestaltungswerte – sie landen später im Blatt, daher nur Bekanntes zulassen."""
+    """Prüft Gestaltungswerte. Sie landen im Blatt, deshalb nur Bekanntes zulassen."""
     if key == "custom_kinds":
         return _clean_kinds(value)
     if key == "theme":
@@ -203,6 +205,8 @@ def _clean_setting(key: str, value: str) -> str:
         return value if value in HEAD_FONTS else ""
     if key in ("font_body", "font_info"):
         return value if value in BODY_FONTS else ""
+    if key == "portrait_shape":
+        return value if value in PORTRAIT_SHAPES else ""
     if key in SIZE_LIMITS:
         try:
             num = float(value.replace(",", "."))
@@ -218,7 +222,7 @@ _settings_lock = threading.RLock()  # zwei gleichzeitige Speichervorgänge dürf
 
 
 def load_settings() -> dict:
-    """Liest die Einstellungen – aus dem Speicher, solange sich die Datei nicht geändert hat."""
+    """Liest die Einstellungen, aus dem Speicher, solange sich die Datei nicht geändert hat."""
     path = config_dir() / "settings.json"
     with _settings_lock:
         try:

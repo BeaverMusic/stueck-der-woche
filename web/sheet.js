@@ -51,7 +51,7 @@
   const ACCENTS = ["#2E6B4F", "#1F3A5F", "#A3302A", "#8A5A00"];
 
   // Schriften (müssen zu HEAD_FONTS/BODY_FONTS in app/storage.py passen). Sie liegen der App
-  // bei (web/fonts) – es wird nichts aus dem Internet geladen. ws = benötigte Schriftstärken;
+  // bei (web/fonts), aus dem Internet wird nichts geladen. ws = benötigte Schriftstärken;
   // ohne ws ist es eine Systemschrift.
   const FONTS = {
     head: {
@@ -81,8 +81,9 @@
   const DESIGN_DEFAULTS = { font_head: "DM Serif Display", font_body: "DM Sans", font_info: "",
     size_title: 27, size_fields: 9.5, size_info: 9.5 };
   const SIZE_LIMITS = { size_title: [16, 40], size_fields: [7, 13], size_info: [7, 13] };
+  const PORTRAIT_SHAPES = { bogen: "Oben rund", eckig: "Rechteckig", ecken: "Abgerundete Ecken", kreis: "Kreis" };
 
-  /* Gestaltung aus den Einstellungen (und ggf. dem Blatt) – nur bekannte Werte. */
+  /* Gestaltung aus den Einstellungen und ggf. dem Blatt, nur bekannte Werte. */
   function design(settings, sheet) {
     settings = settings || {};
     const d = {};
@@ -94,6 +95,9 @@
       const v = settings[k] === "" || settings[k] == null ? DESIGN_DEFAULTS[k] : num(String(settings[k]).replace(",", "."), DESIGN_DEFAULTS[k], lo, hi);
       d[k] = v;
     }
+    // Porträtform: Einstellung für alle Blätter, ein Blatt kann eine eigene haben
+    d.portrait = PORTRAIT_SHAPES[settings.portrait_shape] ? settings.portrait_shape : "bogen";
+    if (sheet && PORTRAIT_SHAPES[sheet.portrait_shape]) d.portrait = sheet.portrait_shape;
     // Eigene Infotext-Größe für einzelne Blätter (z. B. bei langem Text)
     if (sheet && sheet.info_size !== "" && sheet.info_size != null) {
       d.size_info = num(sheet.info_size, d.size_info, ...SIZE_LIMITS.size_info);
@@ -123,7 +127,7 @@
       `--field-size:${d.size_fields}pt;--info-size:${d.size_info}pt`;
   }
 
-  // Ausgangslage des Bildausschnitts (Mitte, eher oben – wo bei Porträts das Gesicht ist)
+  // Ausgangslage des Bildausschnitts: Mitte, eher oben, wo bei Porträts das Gesicht ist
   const IMAGE_DEFAULTS = { x: 50, y: 25, zoom: 1 };
 
   // Eingebaute Typen sind ihre eigene Grundlage
@@ -237,11 +241,17 @@
     return out;
   }
 
-  // Weiße Bogenmaske über dem Porträt: rundet die Ecken in jedem PDF-Betrachter
-  // zuverlässig ab (statt sich auf die Beschneidung durch den Betrachter zu verlassen).
-  const PORTRAIT_MASK =
-    '<svg class="s-mask" viewBox="0 0 164 210" preserveAspectRatio="none" aria-hidden="true">' +
-    '<path fill="#fff" fill-rule="evenodd" d="M-2 -2H166V212H-2Z M0 82A82 82 0 0 1 164 82V202A8 8 0 0 1 156 210H8A8 8 0 0 1 0 202Z"/></svg>';
+  // Weiße Maske über dem Porträt. CSS allein reicht nicht, manche PDF-Betrachter
+  // ignorieren die Rundung beim Bild.
+  const mask = (h, shape) =>
+    `<svg class="s-mask" viewBox="0 0 164 ${h}" preserveAspectRatio="none" aria-hidden="true">` +
+    `<path fill="#fff" fill-rule="evenodd" d="M-2 -2H166V${h + 2}H-2Z ${shape}"/></svg>`;
+  const PORTRAIT_MASKS = {
+    bogen: mask(210, "M0 82A82 82 0 0 1 164 82V202A8 8 0 0 1 156 210H8A8 8 0 0 1 0 202Z"),
+    eckig: "",
+    ecken: mask(210, "M12 0H152A12 12 0 0 1 164 12V198A12 12 0 0 1 152 210H12A12 12 0 0 1 0 198V12A12 12 0 0 1 12 0Z"),
+    kreis: mask(164, "M0 82A82 82 0 1 1 164 82A82 82 0 1 1 0 82Z"),
+  };
 
   const ICON_PERSON =
     '<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>';
@@ -353,7 +363,7 @@
     }</div>
 <div class="s-fields">${fields}</div>
 </div>
-${portrait || preview ? `<div class="s-portrait">${portrait}${PORTRAIT_MASK}</div>` : ""}
+${portrait || preview ? `<div class="s-portrait s-${d.portrait}">${portrait}${PORTRAIT_MASKS[d.portrait]}</div>` : ""}
 </div>
 <div class="s-info">${info}</div>
 ${codesHtml}
@@ -394,6 +404,6 @@ ${creditHtml}
     return Promise.all([fonts, ...loads]);
   }
 
-  window.Sheet = { GENRES, BUILTIN, ACCENTS, EXTRA_ACCENTS, setCustomKinds, baseKind, IMAGE_DEFAULTS, FONTS, DESIGN_DEFAULTS, SIZE_LIMITS, design, loadFonts,
+  window.Sheet = { GENRES, BUILTIN, ACCENTS, EXTRA_ACCENTS, setCustomKinds, baseKind, IMAGE_DEFAULTS, FONTS, DESIGN_DEFAULTS, SIZE_LIMITS, PORTRAIT_SHAPES, design, loadFonts,
     newSheet, render, overflows, whenReady, fitTitles, esc };
 })();

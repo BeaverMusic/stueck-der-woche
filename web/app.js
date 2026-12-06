@@ -1,4 +1,4 @@
-/* Stück der Woche – Editor */
+/* Stück der Woche: Editor */
 (function () {
   "use strict";
 
@@ -23,7 +23,7 @@
 
   // ------------------------------------------------------------------ Ladeanzeige
 
-  // Kleine tanzende Noten – zeigen, dass gerade gearbeitet wird.
+  // Kleine tanzende Noten als Indikator, dass etwas passiert
   const NOTES = `<span class="notes" aria-hidden="true"><i>♪</i><i>♫</i><i>♪</i></span>`;
   function busyHtml(text) {
     return `<span class="busy" role="status">${NOTES}<span>${esc(text)}</span></span>`;
@@ -82,7 +82,7 @@
         throw err;
       }
       appGone();
-      const err = new Error("Die App läuft im Hintergrund nicht mehr – bitte „Stück der Woche“ neu starten. Ungespeicherte Änderungen werden danach automatisch nachgespeichert, solange dieses Fenster offen bleibt.");
+      const err = new Error("Die App läuft nicht mehr. Bitte „Stück der Woche“ neu starten und dieses Fenster offen lassen. Ungespeicherte Änderungen werden nachgeholt.");
       err.code = "offline";
       throw err;
     }
@@ -126,7 +126,7 @@
     if (offline) return;
     offline = true;
     document.body.classList.add("app-offline");
-    setStatus("Keine Verbindung zur App – bitte „Stück der Woche“ neu starten.", true);
+    setStatus("Keine Verbindung zur App. Bitte „Stück der Woche“ neu starten.", true);
   }
   function appBack() {
     if (!offline) return;
@@ -388,7 +388,7 @@
              <select id="tf-base"></select></div>
            <div id="tf-fields" class="tf-fields"></div>
            <div class="tf-fields-foot"><button type="button" class="btn btn-small" id="tf-add-field">+ Angabe</button>
-             <span class="hint">Gilt für neue Blätter – bestehende bleiben, wie sie sind.</span></div>
+             <span class="hint">Gilt für neue Blätter, bestehende bleiben unverändert.</span></div>
          </details>
          <div class="type-form-actions"><span class="hint" id="tf-msg"></span>
            <button type="button" class="btn btn-small btn-ghost" id="tf-reset" hidden>Standard</button>
@@ -714,7 +714,7 @@
     requestAnimationFrame(() => {
       previewQueued = false;
       if (!state.previewReady || !state.current) return;
-      // Suchergebnisse und Prüfliste braucht die Vorschau nicht – kleinere Nachricht
+      // Suchergebnisse und Prüfliste braucht die Vorschau nicht
       const { lookup, ai_checks, ...sheet } = state.current;
       $("#preview").contentWindow.postMessage(
         { type: "render", sheet: JSON.parse(JSON.stringify(sheet)), headerRight: state.settings.header_right,
@@ -728,7 +728,7 @@
   const imageUrl = (s) => `/data/${encodeURIComponent(s.id)}/${encodeURIComponent(s.image.file)}` +
     `?v=${encodeURIComponent(s.image.v || 0)}&k=${encodeURIComponent(state.assetKey)}`;
 
-  const DESIGN_KEYS = ["font_head", "font_body", "font_info", "size_title", "size_fields", "size_info"];
+  const DESIGN_KEYS = ["font_head", "font_body", "font_info", "size_title", "size_fields", "size_info", "portrait_shape"];
   function designSettings(src) {
     const out = {};
     for (const k of DESIGN_KEYS) out[k] = (src && src[k]) || "";
@@ -850,6 +850,7 @@
           <div class="hint" id="img-hint"></div>
           <div class="slider"><label for="f-zoom">Vergrößern</label><input type="range" id="f-zoom" min="1" max="3" step="0.05" value="${esc(s.image.zoom)}"></div>
           <div><button type="button" class="btn btn-small btn-ghost" id="f-img-reset" title="Ausschnitt und Vergrößerung auf die Standardwerte setzen">↺ Zurücksetzen</button></div>
+          <div class="slider"><label for="f-shape">Form</label><select id="f-shape">${sheetShapeOptions(s.portrait_shape)}</select></div>
         </div>
       </div>
       <div class="row" style="margin-top:10px"><label for="f-credit">Bildquelle</label>
@@ -871,7 +872,7 @@
           </div>
           <div class="link-status ${s.codes[k] ? "ok" : ""}" id="st-${k}">${s.codes[k] ? "Code erstellt" : ""}</div>
         </div>`).join("")}
-      <div class="hint">„Versionen suchen …“ findet Aufnahmen bei YouTube, Spotify und Apple Music. Oder Link einfügen – der Code wird automatisch erzeugt.</div>
+      <div class="hint">„Versionen suchen …“ findet Aufnahmen bei YouTube, Spotify und Apple Music. Oder einen Link einfügen, der Code entsteht dann von selbst.</div>
     </section>`;
 
     bindEditor();
@@ -894,6 +895,20 @@
   }
   function fmtPt(v) {
     return String(v).replace(".", ",") + " pt";
+  }
+
+  // Die vier Porträtformen als <option>-Liste
+  function shapeOptions(current) {
+    return Object.entries(Sheet.PORTRAIT_SHAPES)
+      .map(([k, name]) => `<option value="${k}" ${current === k ? "selected" : ""}>${name}</option>`)
+      .join("");
+  }
+
+
+  // Auswahl für die Porträtform eines einzelnen Blatts
+  function sheetShapeOptions(current) {
+    const global = Sheet.PORTRAIT_SHAPES[Sheet.design(state.settings).portrait];
+    return `<option value="">wie alle Blätter (${global})</option>` + shapeOptions(current);
   }
 
   function bindEditor() {
@@ -933,6 +948,7 @@
       changed();
     };
     $("#f-info-size", ed).onchange = (e) => { s.info_size = e.target.value === "" ? "" : Number(e.target.value); changed(); };
+    $("#f-shape", ed).onchange = (e) => { s.portrait_shape = e.target.value; renderThumb(); changed(); };
     $("#f-design", ed).onclick = () => settingsFlow("blatt");
 
     ed.querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => {
@@ -982,7 +998,7 @@
       box.innerHTML = `<div class="hint">Keine Treffer für „${esc(lk.q)}“. Versuch es mit anderen Wörtern, z. B. nur dem Titel oder nur dem Namen.</div>`;
       return;
     }
-    box.innerHTML = `<div class="lookup-head"><span class="hint">Treffer für „${esc(lk.q)}“ – welcher ist gemeint?</span>
+    box.innerHTML = `<div class="lookup-head"><span class="hint">Treffer für „${esc(lk.q)}“. Welcher ist gemeint?</span>
         <button type="button" class="btn btn-small btn-ghost" id="lookup-clear">Ausblenden</button></div>` + lk.hits
       .map((h) => `<button type="button" class="hit${lk.chosen === h.id ? " hit-chosen" : ""}" data-id="${esc(h.id)}">
         <span class="hit-label">${esc(h.label)}${lk.chosen === h.id ? ' <span class="hit-tag">gewählt</span>' : ""}</span>
@@ -1191,19 +1207,19 @@
         }
       }
     }
-    // Angaben sofort eintragen – das Bild kommt danach.
+    // Angaben sofort eintragen, das Bild kommt danach
     buildEditor();
     changed();
     if (!image) {
-      toast("Vorschläge übernommen – bitte noch einmal prüfen.");
+      toast("Vorschläge übernommen. Bitte noch einmal prüfen.");
       return;
     }
-    toast("Angaben übernommen – Bild wird geladen …");
+    toast("Angaben übernommen, Bild wird geladen …");
     const ok = await applyCommonsImage(image);
-    if (ok) toast("Vorschläge und Bild übernommen – bitte noch einmal prüfen.");
+    if (ok) toast("Vorschläge und Bild übernommen. Bitte noch einmal prüfen.");
   }
 
-  // Ein Bild von Wikimedia Commons ins Blatt holen – auf zwei Wegen.
+  // Ein Bild von Wikimedia Commons ins Blatt holen (auf zwei Wegen)
   async function applyCommonsImage(image) {
     const s = state.current;
     setStatus("Bild wird geladen …");
@@ -1356,7 +1372,7 @@
     const picked = await dialog(
       `<h2>Versionen suchen</h2>
        <p>${classical
-         ? "Bei klassischen Werken gibt es meist viele Aufnahmen – bitte wähle je Dienst die passende. Wählst du eine Aufnahme, markiert die App in den anderen Spalten dieselbe Aufnahme, wenn sie sie findet."
+         ? "Bei klassischen Werken gibt es meist viele Aufnahmen. Wähle je Dienst eine aus, die App markiert dann in den anderen Spalten dieselbe, wenn sie sie findet."
          : "Die besten Treffer sind vorausgewählt. Gibt es mehrere Versionen (Live, Remaster, Cover …), wähle die passende."}</p>
        <form id="mv-form" class="link-line" role="search">
          <label class="visually-hidden" for="mv-q">Suchbegriff</label>
@@ -1443,7 +1459,7 @@
               .catch((e) => {
                 results[m.key] = [];
                 const msg = e.code === "nokey"
-                  ? `<div class="hint mv-msg">${esc(e.message)}. Mit „im Browser suchen“ den Link holen und im Editor einfügen – oder den Schlüssel in den Einstellungen (Zahnrad) eintragen.</div>`
+                  ? `<div class="hint mv-msg">${esc(e.message)}. Mit „im Browser suchen“ den Link holen und im Editor einfügen oder den Schlüssel in den Einstellungen (Zahnrad) eintragen.</div>`
                   : `<div class="hint mv-msg" style="color:var(--danger)">${esc(e.message)}</div>`;
                 renderCol(m.key, msg);
               });
@@ -1532,7 +1548,7 @@
       const ok = r.words >= 80 && r.words <= 150;
       box.innerHTML = `<div class="ai-proposal">
         <div class="ai-head"><b>Vorschlag</b><span class="hint">${esc(r.provider || "")} · <span class="counter ${ok ? "ok" : "warn"}">${r.words} Wörter</span></span></div>
-        ${r.sources ? "" : `<div class="hint ai-nosrc">Ohne Wikipedia-Quelle geschrieben – mit „Automatisch ausfüllen“ oben wird der Text genauer.</div>`}
+        ${r.sources ? "" : `<div class="hint ai-nosrc">Ohne Wikipedia-Quelle geschrieben. Mit „Automatisch ausfüllen“ oben wird der Text genauer.</div>`}
         <div class="ai-text">${esc(r.text).split(/\n\s*\n/).map((p) => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("")}</div>
         ${r.pruefen && r.pruefen.length ? `<div class="ai-checks inline"><b>Bitte prüfen</b><ul>${r.pruefen.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></div>` : ""}
         <div class="ai-actions">
@@ -1549,7 +1565,7 @@
         updateCounter();
         renderChecks();
         changed();
-        toast("Infotext übernommen – bitte noch einmal lesen und anpassen.");
+        toast("Infotext übernommen. Bitte noch einmal lesen und anpassen.");
       };
     } catch (e) {
       if (e.code === "abort") { box.innerHTML = ""; return; }
@@ -1589,7 +1605,7 @@
       .map((f, i) => `
       <div class="field-row ${f.show ? "" : "hidden-field"}" data-i="${i}">
         <button type="button" class="drag-handle" title="Ziehen zum Sortieren (oder Pfeiltasten)"
-          aria-label="„${esc(f.label || "Feld")}“ verschieben – Pfeiltasten hoch/runter">${HANDLE_ICON}</button>
+          aria-label="„${esc(f.label || "Feld")}“ verschieben (Pfeiltasten hoch/runter)">${HANDLE_ICON}</button>
         <input type="text" data-k="label" value="${esc(f.label)}" placeholder="Bezeichnung" aria-label="Bezeichnung ${i + 1}">
         <input type="text" data-k="value" value="${esc(f.value)}" placeholder="Inhalt" aria-label="${esc(f.label || "Inhalt")}">
         <div class="field-tools">
@@ -1722,6 +1738,7 @@
     const s = state.current;
     const el = $("#thumb");
     if (!el) return;
+    el.className = "thumb thumb-" + Sheet.design(state.settings, s).portrait;
     const hint = $("#img-hint");
     if (s.image.file) {
       const clamp = (v, d, lo, hi) => (isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Number(v))) : d);
@@ -1739,7 +1756,7 @@
         const freeX = img.naturalWidth * sc - fw > 2 || z > 1.01;
         const freeY = img.naturalHeight * sc - fh > 2 || z > 1.01;
         const dirs = [!freeX && "waagerecht", !freeY && "senkrecht"].filter(Boolean);
-        hint.textContent = dirs.length ? `Das Bild füllt den Rahmen ${dirs.join(" und ")} genau aus – zum Verschieben erst etwas vergrößern.` : "";
+        hint.textContent = dirs.length ? `Das Bild füllt den Rahmen ${dirs.join(" und ")} genau aus. Zum Verschieben erst etwas vergrößern.` : "";
       };
       if (img.complete) check(); else img.onload = check;
     } else {
@@ -1875,8 +1892,8 @@
       `<h2>Drucken</h2>
        <p>Öffnet den Druckdialog. Dort kannst du direkt drucken oder „Als PDF speichern“ wählen. Falls Farben fehlen: „Hintergrundgrafiken“ einschalten.</p>
        <div class="row"><label for="dlg-mode">Format</label>
-       <select id="dlg-mode"><option value="a4">A4 quer – zwei A5-Blätter zum Schneiden</option>
-       <option value="a5">A5 – ein Blatt</option></select></div>
+       <select id="dlg-mode"><option value="a4">A4 quer, zwei A5-Blätter zum Schneiden</option>
+       <option value="a5">A5, ein Blatt</option></select></div>
        <div class="row" id="dlg-second-row"><label for="dlg-second">Rechte Hälfte</label>
        <select id="dlg-second"><option value="${esc(cur.id)}">Dasselbe Blatt noch einmal</option>
        ${others.map((o) => `<option value="${esc(o.id)}">${esc(o.short_title || o.title || "Ohne Titel")}</option>`).join("")}</select></div>
@@ -2009,7 +2026,7 @@
         ${pathRow("set-export", "export", "Ordner für PDFs", s.export_dir, s.export_dir_effective, "")}
         <div class="row" style="margin-top:14px"><label for="set-browser">Eigener Browser-Pfad (optional)</label>
           <input type="text" id="set-browser" value="${esc(s.browser_path)}" placeholder="leer = automatisch" spellcheck="false">
-          <span class="hint" id="pdf-engine">PDF-Export nutzt: ${s.pdf_engine_effective ? esc(s.pdf_engine_effective) : "noch kein Chromium vorhanden – bis dahin „Drucken …“ nutzen."}</span>
+          <span class="hint" id="pdf-engine">PDF-Export nutzt: ${s.pdf_engine_effective ? esc(s.pdf_engine_effective) : "noch kein Chromium vorhanden. Bis dahin „Drucken …“ nutzen."}</span>
           ${!s.pdf_engine_effective
             ? `<div class="set-actions"><button type="button" class="btn btn-small" id="get-chromium">Chromium laden (ca. 100 MB)</button></div>`
             : s.chromium_version
@@ -2020,7 +2037,7 @@
       blatt: `
         <div class="design-grid">
           <div>
-            <p class="hint">Gilt für alle Blätter. Die Größe des Infotexts kannst du zusätzlich für einzelne Blätter ändern (unter dem Infotext).</p>
+            <p class="hint">Gilt für alle Blätter. Infotext-Größe und Form des Porträts kannst du zusätzlich für einzelne Blätter ändern.</p>
             <div class="row"><label for="ds-head">Schrift für den Titel</label>
               <select id="ds-head">${fontOptions("head", s.font_head || D.font_head)}</select></div>
             <div class="row"><label for="ds-body">Schrift für Kopfzeile, Angaben und Codes</label>
@@ -2032,9 +2049,11 @@
               ${sizeInput("ds-sfields", "size_fields", "Angaben")}
               ${sizeInput("ds-sinfo", "size_info", "Infotext")}
             </div>
+            <div class="row"><label for="ds-shape">Form des Porträts</label>
+              <select id="ds-shape">${shapeOptions(s.portrait_shape || "bogen")}</select></div>
             <div class="set-actions"><button type="button" class="btn btn-small btn-ghost" id="ds-reset">↺ Standard wiederherstellen</button></div>
             <p class="hint">Leeres Feld = Standardgröße. Lange Titel werden automatisch etwas kleiner gesetzt.
-              Alle Schriften liegen der App bei – es wird nichts aus dem Internet geladen.</p>
+              Alle Schriften liegen der App bei, aus dem Internet wird nichts geladen.</p>
           </div>
           <div class="design-preview">
             <iframe id="ds-preview" src="preview.html" title="Vorschau der Schriften"></iframe>
@@ -2057,7 +2076,7 @@
           Apple Music braucht keinen Schlüssel.</p>
         <fieldset class="set-group"><legend>YouTube</legend>
           ${guide("So bekommst du den YouTube-Schlüssel", !s.youtube_key, [
-            `Mit deinem Google-Konto ein Projekt anlegen – als Name z. B. „Stück der Woche“ eintragen und „Erstellen“ klicken.
+            `Mit deinem Google-Konto ein Projekt anlegen, als Name z. B. „Stück der Woche“ eintragen und „Erstellen“ klicken.
              ${linkBtn("https://console.cloud.google.com/projectcreate", "Projekt anlegen")}`,
             `Die „YouTube Data API v3“ für dieses Projekt einschalten: oben das neue Projekt ausgewählt lassen und „Aktivieren“ klicken.
              ${linkBtn("https://console.cloud.google.com/apis/library/youtube.googleapis.com", "YouTube-API aktivieren")}`,
@@ -2078,7 +2097,7 @@
              Bei „Which API/SDKs“ <b>„Web API“</b> ankreuzen, den Bedingungen zustimmen, „Save“.`,
             `In der neuen App oben rechts <b>„Settings“</b> öffnen. Die <b>Client ID</b> kopieren und unten einfügen.`,
             `Darunter <b>„View client secret“</b> klicken, das <b>Client Secret</b> kopieren, unten einfügen und „Testen“ klicken.`,
-          ], "Spotify erlaubt eigene Apps seit Februar 2026 nur noch mit einem Premium-Konto. Die Zugangsdaten gehören zu deinem Konto – nicht weitergeben.")}
+          ], "Spotify erlaubt eigene Apps seit Februar 2026 nur noch mit einem Premium-Konto. Die Zugangsdaten gehören zu deinem Konto, bitte nicht weitergeben.")}
           <div class="row"><label for="set-spid">Client-ID</label>
             <input type="text" id="set-spid" value="${esc(s.spotify_id)}" autocomplete="off" spellcheck="false"></div>
           <div class="row"><label for="set-spsec">Client-Secret</label>
@@ -2087,14 +2106,14 @@
             ${resultRow("test-spotify")}</div></fieldset>`,
 
       ki: `
-        <p class="hint">Woher die Vorschläge für den Infotext kommen. Empfohlen und voreingestellt ist Google Gemini – kostenlos, nur ein Schlüssel nötig.</p>
+        <p class="hint">Woher die Vorschläge für den Infotext kommen. Voreingestellt ist Google Gemini: kostenlos und mit nur einem Schlüssel.</p>
         <div class="row"><label for="ai-prov">Anbieter</label>
           <select id="ai-prov">
-            <option value="gemini" ${sel(provider, "gemini")}>Google Gemini – kostenlos (empfohlen)</option>
-            ${info.platform === "darwin" || provider === "apple" ? `<option value="apple" ${sel(provider, "apple")}>Apple Intelligence – ohne Schlüssel (nur Mac)</option>` : ""}
+            <option value="gemini" ${sel(provider, "gemini")}>Google Gemini (kostenlos, empfohlen)</option>
+            ${info.platform === "darwin" || provider === "apple" ? `<option value="apple" ${sel(provider, "apple")}>Apple Intelligence (ohne Schlüssel, nur Mac)</option>` : ""}
             <option value="claude_code" ${sel(provider, "claude_code")}>Claude-Abo (über Claude Code)</option>
             <option value="anthropic" ${sel(provider, "anthropic")}>Claude-API mit Schlüssel (nach Verbrauch)</option>
-            <option value="openai" ${sel(provider, "openai")}>Anderer Dienst – auch kostenlos oder lokal</option>
+            <option value="openai" ${sel(provider, "openai")}>Anderer Dienst (auch kostenlos oder lokal)</option>
           </select></div>
         <div data-for="gemini">
           ${guide("So bekommst du den Gemini-Schlüssel (ca. 2 Minuten)", !s.gemini_key, [
@@ -2102,7 +2121,7 @@
              ${linkBtn(info.gemini_key_url || "https://aistudio.google.com/apikey", "Google AI Studio öffnen")}`,
             `<b>„API-Schlüssel erstellen“</b> („Create API key“) klicken. Fragt Google nach einem Projekt, ein neues anlegen lassen.`,
             `Den Schlüssel (beginnt mit „AIza…“) kopieren, unten einfügen und „Testen“ klicken.`,
-          ], "Kostenlos im Rahmen von Googles Tageskontingent. Im kostenlosen Kontingent darf Google die Anfragen zur Verbesserung seiner Dienste nutzen – übermittelt werden nur Angaben zum Stück und die Wikipedia-Auszüge, keine Daten von Schüler:innen.")}
+          ], "Kostenlos im Rahmen von Googles Tageskontingent. Google darf die Anfragen dafür auswerten. Übertragen werden nur Angaben zum Stück und Wikipedia-Auszüge, keine Daten von Schüler:innen.")}
           <div class="row"><label for="ai-gkey">Gemini-Schlüssel</label>
             <input type="password" id="ai-gkey" value="${esc(s.gemini_key)}" autocomplete="off" spellcheck="false" placeholder="AIza…"></div>
           <details class="ai-template"><summary>Modell (nur für Fortgeschrittene)</summary>
@@ -2119,10 +2138,10 @@
              <code>${esc(s.apple_shortcut || info.default_apple_shortcut)}</code> und doppelklicken.`,
             `Die erste Aktion <b>„Nach Text mit … fragen“</b> löschen (anklicken, Rückschritt-Taste).`,
             `In der Aktion <b>„Cloud-Modell verwenden“</b> den ganzen Text im Feld löschen. Dann per Rechtsklick ins Feld →
-             <b>„Variable einfügen“ → „Kurzbefehleingabe“</b> wählen – sonst nichts eintippen. „Cloud“ so lassen.`,
+             <b>„Variable einfügen“ → „Kurzbefehleingabe“</b> wählen und sonst nichts eintippen. „Cloud“ so lassen.`,
             `Die letzte Aktion <b>„Antwort anzeigen“</b> löschen. Stattdessen rechts in der Suche „<b>ausgeben</b>“ eingeben, die Aktion
              <b>„Stoppen und ausgeben“</b> an diese Stelle ziehen und als Inhalt die <b>„Antwort“</b> wählen.`,
-            `Fertig – die Aktionen sind jetzt nur noch „Cloud-Modell verwenden“ und „Stoppen und ausgeben“. Hier auf „Testen“ klicken.`,
+            `Fertig. Übrig sind jetzt nur noch die Aktionen „Cloud-Modell verwenden“ und „Stoppen und ausgeben“. Hier auf „Testen“ klicken.`,
           ], "Kostenlos, ohne Konto und ohne Schlüssel. „Cloud“ bedeutet Apples „Private Cloud Compute“: Die Anfrage wird auf Apples Servern verarbeitet, aber nicht gespeichert. Wikipedia-Auszüge werden für Apple Intelligence gekürzt, weil das Modell nur kürzere Anfragen verarbeitet.")}
           <div class="row"><label for="ai-apple">Name des Kurzbefehls</label>
             <input type="text" id="ai-apple" value="${esc(s.apple_shortcut)}" placeholder="${esc(info.default_apple_shortcut)}" spellcheck="false">
@@ -2170,14 +2189,14 @@
       hilfe: `
         <p>Stück der Woche, Version ${esc(APP_VERSION)}.</p>
         <p class="hint">Installiert in: <code>${esc(s.app_dir_effective || "")}</code></p>
-        <p class="hint">Bei Problemen hilft das Fehlerprotokoll: Dort steht jeder Fehler mit Uhrzeit. Die Datei <code>protokoll.txt</code> kannst du weitergeben – API-Schlüssel werden darin unkenntlich gemacht.</p>
+        <p class="hint">Bei Problemen hilft das Fehlerprotokoll: Dort steht jeder Fehler mit Uhrzeit. Die Datei <code>protokoll.txt</code> kannst du weitergeben, API-Schlüssel sind darin unkenntlich gemacht.</p>
         <div class="set-actions">
           <button type="button" class="btn btn-small" data-open-folder="log">Fehlerprotokoll öffnen</button>
           <button type="button" class="btn btn-small" id="diag2">Verbindungen prüfen</button></div>
         <div id="diag-out2" class="diag-out"></div>
         <fieldset class="set-group"><legend>Updates</legend>
           <p class="hint" id="upd-info">Neue Versionen kommen von GitHub${s.update_repo_effective ? ` (${esc(s.update_repo_effective)})` : ""}
-            und lassen sich hier mit einem Klick einspielen – Blätter, Einstellungen und Schlüssel bleiben erhalten.</p>
+            und lassen sich hier mit einem Klick einspielen. Blätter, Einstellungen und Schlüssel bleiben erhalten.</p>
           <label class="check"><input type="checkbox" id="set-upd-auto" ${s.update_auto !== "0" ? "checked" : ""}> Beim Start automatisch nach Updates schauen</label>
           <div class="set-actions"><button type="button" class="btn btn-small" id="upd-check">Jetzt nach Updates suchen</button></div>
           ${resultRow("upd-out")}</fieldset>
@@ -2339,12 +2358,12 @@
           const input = $("#" + b.dataset.target, dlg);
           const file = b.dataset.pick === "file"; 
           b.disabled = true;
-          setInfo("Auswahlfenster ist geöffnet – es kann hinter diesem Fenster liegen.");
+          setInfo("Das Auswahlfenster ist offen, eventuell liegt es hinter diesem Fenster.");
           try {
             const r = await post(file ? "/api/pick-file" : "/api/pick-folder", { what: b.dataset.pick, start: input.value });
             if (r.path) {
               input.value = r.path;
-              setInfo((file ? "Datei gewählt" : "Ordner gewählt") + " – zum Übernehmen „Speichern“ klicken.");
+              setInfo((file ? "Datei gewählt" : "Ordner gewählt") + ". Zum Übernehmen „Speichern“ klicken.");
             } else {
               setInfo(isDirty() ? "Nicht gespeicherte Änderungen" : "");
             }
@@ -2372,7 +2391,7 @@
           try {
             await save();
             const res = await post("/api/diagnose", {});
-            out.innerHTML = `<ul>${res.map((r) => `<li class="${r.ok ? "ok" : "err"}"><b>${esc(r.name)}:</b> ${r.ok ? "erreichbar" : "FEHLER"} – ${esc(r.info)}${r.ms ? ` (${r.ms} ms)` : ""}</li>`).join("")}</ul>
+            out.innerHTML = `<ul>${res.map((r) => `<li class="${r.ok ? "ok" : "err"}"><b>${esc(r.name)}:</b> ${r.ok ? "erreichbar" : "FEHLER"}: ${esc(r.info)}${r.ms ? ` (${r.ms} ms)` : ""}</li>`).join("")}</ul>
               <div class="hint">Das Ergebnis steht auch im Fehlerprotokoll.</div>`;
           } catch (e) {
             out.innerHTML = `<div class="hint" style="color:var(--danger)">${esc(e.message)}</div>`;
@@ -2444,6 +2463,7 @@
             size_title: $("#ds-stitle", dlg).value,
             size_fields: $("#ds-sfields", dlg).value,
             size_info: $("#ds-sinfo", dlg).value,
+            portrait_shape: $("#ds-shape", dlg).value === "bogen" ? "" : $("#ds-shape", dlg).value,
           };
         }
         const frame = $("#ds-preview", dlg);
@@ -2473,6 +2493,7 @@
           $("#ds-body", dlg).value = D.font_body;
           $("#ds-info", dlg).value = "";
           ["#ds-stitle", "#ds-sfields", "#ds-sinfo"].forEach((id) => ($(id, dlg).value = ""));
+          $("#ds-shape", dlg).value = "bogen";
           drawDesign();
           setInfo(isDirty() ? "Nicht gespeicherte Änderungen" : "");
         };
@@ -2489,7 +2510,7 @@
             const r = await post("/api/ai/apple-check", { name: $("#ai-apple", dlg).value });
             out.style.color = r.exists ? "var(--ok)" : r.exists === false ? "var(--danger)" : "";
             out.textContent = r.exists ? `✓ Kurzbefehl „${r.name}“ gefunden.`
-              : r.exists === false ? `Kurzbefehl „${r.name}“ noch nicht gefunden – siehe Anleitung oben.`
+              : r.exists === false ? `Kurzbefehl „${r.name}“ noch nicht gefunden, siehe Anleitung oben.`
               : "Kurzbefehle lassen sich auf diesem Rechner nicht prüfen (nur Mac).";
           } catch (_) { /* egal */ }
         };
@@ -2528,7 +2549,7 @@
             const models = await post("/api/ai/models", { base: $("#ai-obase", dlg).value, key: $("#ai-okey", dlg).value });
             $("#ai-models", dlg).innerHTML = models.map((m) => `<option value="${esc(m)}"></option>`).join("");
             const free = models.filter((m) => m.endsWith(":free")).length;
-            hint.textContent = `${models.length} Modelle verfügbar${free ? `, davon ${free} kostenlos („:free“)` : ""} – ins Feld klicken zum Auswählen.`;
+            hint.textContent = `${models.length} Modelle verfügbar${free ? `, davon ${free} kostenlos („:free“)` : ""}. Zum Auswählen ins Feld klicken.`;
           } catch (e) {
             hint.style.color = "var(--danger)";
             hint.textContent = e.message;
@@ -2562,6 +2583,9 @@
     }
     const sizeSel = $("#f-info-size");
     if (sizeSel && state.current) sizeSel.innerHTML = infoSizeOptions(state.current.info_size);
+    const shapeSel = $("#f-shape");
+    if (shapeSel && state.current) shapeSel.innerHTML = sheetShapeOptions(state.current.portrait_shape);
+    if (state.current) renderThumb();
     updatePreview();
   }
 
@@ -2640,7 +2664,7 @@
       } catch (_) { /* startet noch */ }
       if (Date.now() - started > 90000) {
         out.style.color = "var(--danger)";
-        out.textContent = "Die neue Version startet nicht von selbst – bitte die App schließen und neu öffnen.";
+        out.textContent = "Die neue Version startet nicht von selbst. Bitte die App schließen und neu öffnen.";
         return;
       }
       setTimeout(tick, 1000);
@@ -2697,7 +2721,7 @@
       if (!ok) return;
       clearTimeout(state.saveTimer);
       state.dirty = false;
-      // Ein laufendes Speichern erst abwarten – sonst könnte es das Blatt wieder anlegen
+      // Ein laufendes Speichern erst abwarten, sonst legt es das Blatt womöglich wieder an
       if (state.saving) { try { await state.saving; } catch (_) { /* egal */ } }
       try {
         const r = await post(`/api/sheets/${encodeURIComponent(cur.id)}/delete`, {});
@@ -2729,7 +2753,7 @@
         if (d.version !== APP_VERSION) {
           // Läuft im Hintergrund schon eine neuere Version, die Seite einfach neu laden
           if (!state.dirty) location.reload();
-          else setStatus("Die App wurde aktualisiert – bitte kurz warten, dann wird neu geladen.", true);
+          else setStatus("Die App wurde aktualisiert und lädt gleich neu.", true);
         } else if (d.auth === false) {
           lockedOut(); // die App wurde neu gestartet und kennt dieses Fenster nicht mehr
         } else {

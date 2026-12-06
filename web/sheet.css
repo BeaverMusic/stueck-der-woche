@@ -1,4 +1,4 @@
-/* Blattvorlage „Notenlinien“ (Design C) – DIN A5 hochkant.
+/* Blattvorlage „Notenlinien“ (Design C), DIN A5 hochkant.
    Wird für die Vorschau im Editor und für den PDF-Export verwendet. */
 
 /* Die Schriften liegen der App bei (fonts/fonts.css); welche gilt, legen die
@@ -80,6 +80,11 @@
   overflow: hidden;
   position: relative;
 }
+
+.s-portrait.s-eckig { border-radius: 0; }
+.s-portrait.s-ecken { border-radius: 12px; }
+.s-portrait.s-kreis { height: 164px; border-radius: 50%; }
+
 .s-portrait img {
   position: absolute;
   left: 0;
