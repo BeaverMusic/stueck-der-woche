@@ -42,6 +42,9 @@ UninstallDisplayIcon={app}\StueckDerWoche.ico
 SetupIconFile={#Quelle}\StueckDerWoche.ico
 ShowLanguageDialog=no
 
+; Läuft die App beim Update noch, sie notfalls beenden (sie hat vorher gespeichert)
+CloseApplications=force
+
 [Languages]
 Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 
@@ -57,6 +60,13 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\python\pythonw.exe"; Paramete
 
 [Run]
 Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\programm\stueck_der_woche.py"""; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+; Nach einem stillen Update (aus der App heraus) die neue Version starten – als der Benutzer, nicht als Administrator
+Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\programm\stueck_der_woche.py"""; WorkingDir: "{app}"; Flags: nowait skipifnotsilent runasoriginaluser
+
+[InstallDelete]
+; Bei einem Update den alten Programmordner vorher leeren – sonst blieben Dateien liegen,
+; die es in der neuen Version nicht mehr gibt
+Type: filesandordirs; Name: "{app}\programm"
 
 [UninstallDelete]
 ; Dateien, die erst beim Betrieb entstehen (Zwischendateien von Python, Updates)
