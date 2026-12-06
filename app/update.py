@@ -279,9 +279,9 @@ def _remove_signature(app: Path) -> None:
 
 def restart(own_window: bool) -> bool:
     """Neue Version starten; sie beendet die laufende und übernimmt. Gibt True zurück, wenn
-    stattdessen ein Installer läuft (Windows) – dann muss sich die laufende App selbst beenden."""
-    if _state.get("setup"):  # Windows: Das neue Setup übernimmt (siehe _install_windows)
-        os.startfile(_state["setup"], arguments="/SILENT /SUPPRESSMSGBOXES /NORESTART")
+    stattdessen ein Installer bereitliegt (Windows) – dann beendet sich die laufende App und
+    startet ihn zuletzt mit start_setup()."""
+    if setup_ready():
         return True
     args = [sys.executable, str(APP_DIR / "stueck_der_woche.py")]
     if not own_window:
@@ -293,3 +293,17 @@ def restart(own_window: bool) -> bool:
                          start_new_session=True,
                          env={**os.environ, "PYTHONPYCACHEPREFIX": str(storage.config_dir() / "pycache")})
     return False  # die alte Version beendet sich danach selbst
+
+
+def setup_ready() -> bool:
+    """Windows: Liegt ein geprüftes Setup bereit (siehe _install_windows)?"""
+    return bool(_state.get("setup"))
+
+
+def start_setup() -> None:
+    """Windows: das bereitgelegte Setup still starten. Erst ganz am Ende aufrufen, wenn der
+    Server beendet ist. Setup startet danach die neue Version ohne Fenster (--kein-fenster);
+    das noch offene Fenster verbindet sich mit ihr."""
+    if setup_ready():
+        os.startfile(_state["setup"],
+                     arguments="/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /FORCECLOSEAPPLICATIONS")

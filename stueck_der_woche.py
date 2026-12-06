@@ -32,7 +32,7 @@ if sys.stdout is None:
     except OSError:
         pass
 
-from app import VERSION, browser, server, storage, zugang
+from app import VERSION, browser, server, storage, update, zugang
 
 PORT = 47110  # fester Port, damit Einstellungen im Fenster erhalten bleiben
 IDLE_LIMIT = 30 * 60  # so lange ohne Lebenszeichen, dann beendet sich die App
@@ -297,11 +297,13 @@ def main() -> None:
     except KeyboardInterrupt:
         pass
     finally:
-        if proc and proc.poll() is None:
+        # Windows-Update: Das Fenster bleibt offen und verbindet sich mit der neuen Version
+        if proc and proc.poll() is None and not update.setup_ready():
             proc.terminate()
         zugang.deactivate()
         httpd.shutdown()
         httpd.server_close()
+        update.start_setup()  # erst ganz zuletzt, wenn der Server zu ist
 
 
 if __name__ == "__main__":
